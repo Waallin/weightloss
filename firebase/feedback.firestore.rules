@@ -1,0 +1,28 @@
+// Klistra in i Firestore-reglerna (Firebase Console > Firestore > Rules), inuti
+// `match /databases/{database}/documents { ... }`. Resten av reglerna lämnas orörda.
+// Inloggning krävs inte: äldre konton saknar Firebase-session. Skyddet är att
+// ingen kan läsa, ändra eller radera, och att posten måste ha exakt rätt form.
+
+    match /feedback/{feedbackId} {
+      allow read, update, delete: if false;
+      allow create: if isValidFeedback(request.resource.data);
+    }
+
+    function isValidFeedback(d) {
+      return d.keys().hasOnly([
+          'type', 'message', 'email', 'userId', 'authUid', 'appVersion',
+          'buildNumber', 'platform', 'osVersion', 'deviceModel', 'locale',
+          'isPremium', 'screenshotUrl', 'screenshotFailed', 'status', 'createdAt'
+        ])
+        && d.keys().hasAll(['type', 'message', 'status', 'createdAt'])
+        && d.type in ['bug', 'idea', 'other']
+        && d.message is string
+        && d.message.size() >= 10
+        && d.message.size() <= 2000
+        && (d.get('email', null) == null || (d.email is string && d.email.size() <= 200))
+        && (d.get('userId', null) == null || (d.userId is string && d.userId.size() <= 200))
+        && (d.get('authUid', null) == null || d.authUid == request.auth.uid)
+        && (d.get('screenshotUrl', null) == null || (d.screenshotUrl is string && d.screenshotUrl.size() <= 1000))
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }

@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Send feedback: Settings > Support > "Send feedback" opens a form where you pick Bug, Idea or Other, write a message (10–2000 characters), and can attach a screenshot and an email for a reply. Everything is saved in Firestore `feedback` with app version, build, OS, device model, locale and premium status, `status: "new"`. Screenshots go to Storage `feedback/{id}.jpg`; if the upload fails the message is still sent
+- Mixpanel: `feedback_viewed`, `feedback_submitted`
+- Firestore and Storage rules for `feedback` in `firebase/` (create only, no read). Paste them into the console rules before release
+
+### Changed
+- Photo library permission text now covers attaching screenshots
+
 ## [1.3.3]
 
 ### Added

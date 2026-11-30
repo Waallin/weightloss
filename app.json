@@ -42,7 +42,7 @@
       "bundleIdentifier": "com.devember.kudoo",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to select a profile picture.",
+        "NSPhotoLibraryUsageDescription": "Kudoo needs access to your photos so you can attach a picture or screenshot.",
         "NSCameraUsageDescription": "This app needs access to your camera to take a new profile picture.",
         "NSMicrophoneUsageDescription": "This app needs access to your microphone to capture photos with sound.",
         "healthSharePermission": "This app needs access to your health data to share your activity.",

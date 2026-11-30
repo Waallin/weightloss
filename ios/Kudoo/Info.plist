@@ -86,7 +86,7 @@
     <key>NSMicrophoneUsageDescription</key>
     <string>This app needs access to your microphone to capture photos with sound.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>This app needs access to your photo library to select a profile picture.</string>
+    <string>Kudoo needs access to your photos so you can attach a picture or screenshot.</string>
     <key>NSUserTrackingUsageDescription</key>
     <string>This helps us show you relevant offers and improve your experience.</string>
     <key>RCTNewArchEnabled</key>

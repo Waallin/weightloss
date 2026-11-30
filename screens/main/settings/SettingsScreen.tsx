@@ -70,6 +70,18 @@ const SettingsScreen = () => {
     </SettingsSection>
   );
 
+  const renderSupportSettings = () => (
+    <SettingsSection label="Support" delay={130}>
+      <SettingsItem
+        title="Send feedback"
+        description="Report a bug or share an idea"
+        icon="message-alert-outline"
+        onPress={() => navigation.navigate("FeedbackScreen")}
+        last
+      />
+    </SettingsSection>
+  );
+
   const renderAccountSettings = () => (
     <SettingsSection label="Account" delay={160}>
       <SettingsItem
@@ -111,6 +123,7 @@ const SettingsScreen = () => {
     >
       <GoBackHeaderComponent title="Settings" />
       {renderProfileSettings()}
+      {renderSupportSettings()}
       {renderAccountSettings()}
       {renderVersion()}
     </ScrollView>

@@ -41,6 +41,7 @@ export type RootStackParamList = {
   MoveGoalReward: { steps: number };
   ProfileScreen: undefined;
   PreferencesScreen: undefined;
+  FeedbackScreen: undefined;
   LogWeightScreen: undefined;
   Auth: { autoStart?: boolean; mode?: "restore" } | undefined;
   ProfileDetails: undefined;
