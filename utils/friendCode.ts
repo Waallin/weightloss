@@ -63,6 +63,31 @@ export const avatarColorFor = (uid: string): string => {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 };
 
+/**
+ * Färger för en rad med personer så att två bredvid varandra aldrig får samma färg.
+ * Var och en behåller sin sparade färg om den är ledig, annars nästa lediga i paletten.
+ */
+export const distinctColors = (people: { uid: string; color?: string | null }[]): Record<string, string> => {
+  const used = new Set<string>();
+  const out: Record<string, string> = {};
+  for (const p of people) {
+    let c = p.color && AVATAR_COLORS.includes(p.color) ? p.color : avatarColorFor(p.uid);
+    if (used.has(c)) {
+      const start = AVATAR_COLORS.indexOf(c);
+      for (let i = 1; i <= AVATAR_COLORS.length; i++) {
+        const next = AVATAR_COLORS[(start + i) % AVATAR_COLORS.length];
+        if (!used.has(next)) {
+          c = next;
+          break;
+        }
+      }
+    }
+    used.add(c);
+    out[p.uid] = c;
+  }
+  return out;
+};
+
 export const initialOf = (name?: string | null): string =>
   (name?.trim()?.[0] ?? "?").toUpperCase();
 

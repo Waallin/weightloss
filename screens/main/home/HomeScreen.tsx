@@ -583,7 +583,7 @@ const HomeScreen = () => {
       >
         {renderHeader()}
         {renderGoals()}
-        <FriendsRow />
+        <FriendsRow mySteps={todaySteps} myStepsConnected={healthConnected} />
         <SaveProgressCard eligible={mealsCount > 0 || days.length > 1} />
         {renderNextUp()}
         {renderMeals()}

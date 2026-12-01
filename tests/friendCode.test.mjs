@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   FRIEND_CODE_PATTERN,
   avatarColorFor,
+  distinctColors,
   cleanName,
   codePrefix,
   friendshipId,
@@ -49,4 +50,14 @@ test("avatar och id", () => {
   assert.equal(initialOf(""), "?");
   assert.equal(friendshipId("b", "a"), "a_b");
   assert.equal(friendshipId("a", "b"), "a_b");
+});
+
+test("olika färger i samma rad", () => {
+  const c = distinctColors([
+    { uid: "me", color: "#14A3A3" },
+    { uid: "emma", color: "#14A3A3" },
+    { uid: "sara", color: "#14A3A3" },
+  ]);
+  assert.equal(c.me, "#14A3A3");
+  assert.equal(new Set(Object.values(c)).size, 3);
 });

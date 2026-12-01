@@ -19,6 +19,8 @@ import { typography } from "../../../constants/texts";
 import { analyticsEvents } from "../../../constants/analytics";
 import GoBackHeaderComponent from "../../../components/GoBackHeaderComponent";
 import FriendAvatar from "../../../components/friends/FriendAvatar";
+import FriendRing, { StreakChip } from "../../../components/friends/FriendRing";
+import { Ionicons } from "@expo/vector-icons";
 import { RootStackParamList } from "../../navigation/types";
 import useFriendsStore from "../../../stores/useFriendsStore";
 import useUserStore from "../../../stores/useUserStore";
@@ -45,7 +47,7 @@ import { markFriendAddedTracked } from "../../../hooks/useFriendsSync";
 import { NAME_MAX, cleanName, normalizeFriendCode } from "../../../utils/friendCode";
 import { toMillis } from "../../../utils/toMillis";
 import FriendSheet from "./FriendSheet";
-import { buildFriendViews, daysWord, formatSteps, type FriendView } from "./friendView";
+import { buildFriendViews, formatSteps, type FriendView } from "./friendView";
 
 const CARD = {
   backgroundColor: colors.ui.white,
@@ -403,16 +405,34 @@ const FriendsScreen = () => {
                 borderBottomColor: "#F2F2F4",
               }}
             >
-              <FriendAvatar name={v.name} color={v.color} size={44} status={v.goalDone ? "done" : undefined} />
+              <FriendRing
+                name={v.name}
+                color={v.color}
+                steps={v.stepsToday}
+                done={v.goalDone}
+                connected={v.stepsConnected}
+                size={50}
+                ringWidth={4}
+              />
               <View style={{ flex: 1 }}>
                 <Text style={{ ...typography.bodySemiBold, color: colors.text.primary }} numberOfLines={1}>
                   {v.name}
                 </Text>
-                <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                  🔥 {v.streak} {daysWord(v.streak)} ·{" "}
-                  {v.stepsConnected ? `${formatSteps(v.stepsToday)} steps today` : "No step tracking"}
+                <Text
+                  style={{
+                    ...typography.small,
+                    fontSize: 13,
+                    fontVariant: ["tabular-nums"],
+                    color: v.goalDone ? colors.goals.move : colors.goals.muted,
+                  }}
+                >
+                  {v.stepsConnected
+                    ? `${formatSteps(v.stepsToday)} steps today${v.goalDone ? " · goal reached" : ""}`
+                    : "No step tracking"}
                 </Text>
               </View>
+              <StreakChip days={v.streak} size="md" />
+              <Ionicons name="chevron-forward" size={16} color="#C5C3D1" />
             </TouchableOpacity>
           ))}
         </View>
