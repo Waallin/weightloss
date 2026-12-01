@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Give a friend a free month 🎁 (replaces the separate gift view from #15): the Friends screen opens with a green offer card, "Give a friend a free month", your code and "Share invite & free month". The message carries both the friend code and the KUDOOFRIEND link (1 month free on the annual plan for new users). Settings → Friends → "Give a friend a free month 🎁". The home invite card says "New to Kudoo? Their first month is free" and can be closed (14 days the first time, for good the second)
+- Notification the day after a trial starts, 18:30: "Losing weight is more fun together 💚 / Give a friend their first month free and follow each other's steps 🎁". Sent once; opens Friends (never past the hard paywall)
 - Friends: every user can create a friend code (e.g. `EMMA-7K3`) with the name friends see. Share it from the home screen or Settings → Friends (the message includes the KUDOOFRIEND free-month link for people without Kudoo). Entering a code sends a request; the friend taps Accept or Decline. Friends can be removed
 - Home screen: a Friends row under the goals with each friend's initial, 👟 steps today (✅ when 5,000 is reached) and 🔥 step streak, plus "You and Sara have both hit 5,000 steps 6 days in a row 🔥". Without friends it shows an invite card ("Invite a friend" / "I have a friend code")
 - Friends only see name, today's steps and the step streak, never weight, food or points (enforced by the Firestore rules). Streak = days in a row with at least 5,000 steps, read from Apple Health (so days the app wasn't opened count too). Friends' steps are as of the last time they opened Kudoo ("Updated 14:05")

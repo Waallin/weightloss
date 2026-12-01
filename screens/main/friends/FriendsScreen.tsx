@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { RouteProp, useRoute } from "@react-navigation/native";
+import { LinearGradient } from "expo-linear-gradient";
 import * as haptics from "expo-haptics";
 import { globalStyles } from "../../../constants/globalStyles";
 import { colors } from "../../../constants/colors";
@@ -148,10 +149,11 @@ const FriendsScreen = () => {
         buildStats({ days, healthDays, stepsToday: todaySteps, stepsConnected: healthConnected }),
       );
       useFriendsStore.getState().setMyProfile(profile);
-      if (action === "invite") {
-        await shareFriendCode(profile.friendCode, source);
-      } else if (action === "code") {
+      if (action === "code") {
         setTimeout(() => codeInputRef.current?.focus(), 350);
+      } else {
+        // "Continue and share 🎁": dela inbjudan med gratis månad direkt
+        await shareFriendCode(profile.friendCode, source);
       }
     } catch (error) {
       console.log("Could not create friend code:", error);
@@ -260,61 +262,134 @@ const FriendsScreen = () => {
     }
   };
 
-  const renderSetup = () => (
-    <View style={{ ...CARD, gap: 14 }}>
-      <Text style={{ fontSize: 36, textAlign: "center" }}>👯</Text>
-      <Text style={{ ...typography.headline, color: colors.text.primary, textAlign: "center" }}>
-        Do Kudoo with friends
-      </Text>
-      <Text style={{ ...typography.body, fontSize: 15, lineHeight: 22, color: colors.goals.muted, textAlign: "center" }}>
-        {PRIVACY}
-      </Text>
-      <Text style={{ ...typography.bodySemiBold, color: colors.text.primary, marginTop: spacing.xs }}>
-        What should friends call you?
-      </Text>
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        placeholder="Your first name"
-        placeholderTextColor="#A9A6B8"
-        autoFocus
-        autoCapitalize="words"
-        autoCorrect={false}
-        maxLength={NAME_MAX}
-        returnKeyType="done"
-        onSubmitEditing={handleCreate}
-        style={INPUT}
-      />
-      <PrimaryButton
-        title={action === "invite" ? "Continue and invite" : "Continue"}
-        onPress={handleCreate}
-        busy={busy === "create"}
-        disabled={!cleanName(name)}
-      />
+  const giftHeader = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <View
+        style={{
+          width: 52,
+          height: 52,
+          borderRadius: 18,
+          backgroundColor: "rgba(255,255,255,0.18)",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Ionicons name="gift" size={26} color={colors.ui.white} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ ...typography.headline, fontSize: 20, lineHeight: 26, color: colors.ui.white }}>
+          Give a friend a free month
+        </Text>
+        <Text style={{ ...typography.body, fontSize: 14, lineHeight: 20, color: "rgba(255,255,255,0.85)", marginTop: 2 }}>
+          Their first month of Kudoo is free. Then you follow each other's steps.
+        </Text>
+      </View>
     </View>
   );
 
-  const renderMyCode = () => (
-    <View style={{ ...CARD, gap: 12 }}>
-      <Text style={{ ...typography.captionSemiBold, letterSpacing: 0.6, textTransform: "uppercase", color: colors.goals.eat }}>
-        Your friend code
-      </Text>
-      <Text selectable style={{ ...typography.screenTitle, letterSpacing: 2, color: colors.text.primary }}>
-        {myProfile!.friendCode}
-      </Text>
-      <TouchableOpacity onPress={handleEditName} hitSlop={8}>
-        <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>
-          Friends see you as <Text style={{ color: colors.text.primary }}>{myProfile!.name}</Text> · Edit
+  const giftFinePrint = (
+    <Text style={{ ...typography.small, fontSize: 12, color: "rgba(255,255,255,0.7)", textAlign: "center" }}>
+      For new Kudoo users · 1 month free on the annual plan
+    </Text>
+  );
+
+  const renderSetup = () => (
+    <>
+      <LinearGradient
+        colors={[colors.ui.dietHeroGradientStart, colors.ui.dietHeroGradientEnd]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ borderRadius: 24, padding: spacing.md + 4, gap: 14 }}
+      >
+        {giftHeader}
+      </LinearGradient>
+      <View style={{ ...CARD, gap: 12 }}>
+        <Text style={{ ...typography.bodySemiBold, fontSize: 16, color: colors.text.primary }}>
+          What should friends call you?
         </Text>
-      </TouchableOpacity>
-      <PrimaryButton
-        title="Share my code"
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder="Your first name"
+          placeholderTextColor="#A9A6B8"
+          autoFocus
+          autoCapitalize="words"
+          autoCorrect={false}
+          maxLength={NAME_MAX}
+          returnKeyType="done"
+          onSubmitEditing={handleCreate}
+          style={INPUT}
+        />
+        <PrimaryButton
+          title={action === "code" ? "Continue" : "Continue and share 🎁"}
+          onPress={handleCreate}
+          busy={busy === "create"}
+          disabled={!cleanName(name)}
+        />
+        <Text style={{ ...typography.small, fontSize: 12, color: colors.goals.muted, textAlign: "center" }}>
+          {PRIVACY}
+        </Text>
+      </View>
+    </>
+  );
+
+  const renderMyCode = () => (
+    <LinearGradient
+      colors={[colors.ui.dietHeroGradientStart, colors.ui.dietHeroGradientEnd]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{ borderRadius: 24, padding: spacing.md + 4, gap: 14 }}
+    >
+      {giftHeader}
+      <View
+        style={{
+          backgroundColor: "rgba(255,255,255,0.16)",
+          borderRadius: 16,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <View>
+          <Text style={{ ...typography.captionSemiBold, letterSpacing: 0.6, textTransform: "uppercase", color: "rgba(255,255,255,0.75)" }}>
+            Your friend code
+          </Text>
+          <Text selectable style={{ ...typography.headline, fontSize: 22, letterSpacing: 2, color: colors.ui.white }}>
+            {myProfile!.friendCode}
+          </Text>
+        </View>
+        <TouchableOpacity onPress={handleEditName} hitSlop={8} style={{ alignItems: "flex-end" }}>
+          <Text style={{ ...typography.small, fontSize: 12, color: "rgba(255,255,255,0.75)" }}>Friends see you as</Text>
+          <Text style={{ ...typography.bodySemiBold, fontSize: 14, color: colors.ui.white }}>
+            {myProfile!.name} <Ionicons name="pencil" size={12} color={colors.ui.white} />
+          </Text>
+        </TouchableOpacity>
+      </View>
+      <TouchableOpacity
+        activeOpacity={0.85}
         onPress={() => {
           haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
-          void shareFriendCode(myProfile!.friendCode, "friends_screen");
+          void shareFriendCode(myProfile!.friendCode, source);
         }}
-      />
-    </View>
+        style={{
+          height: 50,
+          borderRadius: 16,
+          backgroundColor: colors.ui.white,
+          flexDirection: "row",
+          gap: 8,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Ionicons name="share-outline" size={18} color={colors.ui.dietHeroGradientEnd} />
+        <Text style={{ ...typography.bodySemiBold, fontSize: 16, color: colors.ui.dietHeroGradientEnd }}>
+          Share invite & free month
+        </Text>
+      </TouchableOpacity>
+      {giftFinePrint}
+    </LinearGradient>
   );
 
   const renderAdd = () => (

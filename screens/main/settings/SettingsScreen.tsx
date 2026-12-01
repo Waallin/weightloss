@@ -66,9 +66,9 @@ const SettingsScreen = () => {
   const renderFriends = () => (
     <SettingsSection label="Friends" delay={60}>
       <SettingsItem
-        title="Friends"
-        description="Your friend code and friends' streaks"
-        icon="account-multiple-outline"
+        title="Give a friend a free month 🎁"
+        description="Invite friends and follow each other's steps"
+        icon="gift-outline"
         onPress={() => navigation.navigate("FriendsScreen", { source: "settings" })}
         last
       />

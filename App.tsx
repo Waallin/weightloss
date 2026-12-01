@@ -37,6 +37,10 @@ import {
   scheduleActiveUserNotifications,
 } from "./services/notifications";
 import { PAYWALL_NUDGE_GROUP } from "./services/paywallNudges";
+import {
+  FRIEND_INVITE_NOTIFICATION_TARGET,
+  scheduleFriendInviteNotificationIfDue,
+} from "./services/friendInviteNudge";
 import { initializeMetaTracking } from "./services/metasdk";
 import { initializeTikTokTracking } from "./services/tiktoksdk";
 import { initRevenueCat, subscribeToPremium } from "./services/revenuecat";
@@ -106,6 +110,7 @@ function AppContent() {
   // "loading" tills checkInUser vet om det finns ett konto. Annars visas onboardingen
   // en kort stund för inloggade användare, och hinner de trycka Start skapas ett nytt konto.
   const [authState, setAuthState] = useState("loading");
+  const [navReady, setNavReady] = useState(false);
   const { visibleConfetti, confettiNonce, setVisibleConfetti } =
     useConfettiStore();
   const [showSplash, setShowSplash] = useState(true);
@@ -155,6 +160,7 @@ function AppContent() {
     const config = await handleConfig();
     await identifyUser();
     const trackMixpanelInstall = await handleTrackMixpanelInstall();
+    await scheduleFriendInviteNotificationIfDue();
     await hydrateUnits();
   };
 
@@ -207,12 +213,25 @@ function AppContent() {
     const request = lastNotificationResponse?.notification.request;
     if (!request || handledNotificationId.current === request.identifier) return;
     const data = request.content.data as any;
+
+    // "Ge en vän en gratis månad" öppnar Friends. Den som hålls kvar på paywallen skickas inte förbi den.
+    if (data?.target === FRIEND_INVITE_NOTIFICATION_TARGET) {
+      if (authState !== "loggedIn" || !navReady) return;
+      const gate = getPaywallGate({ config, user, isPremium, premiumLoaded });
+      if (gate === "unknown") return;
+      handledNotificationId.current = request.identifier;
+      Notifications.clearLastNotificationResponse();
+      if (gate === "paywall" || navigationRef.getCurrentRoute()?.name === "Paywall") return;
+      navigationRef.navigate("FriendsScreen", { source: "notification" });
+      return;
+    }
+
     if (data?.group !== PAYWALL_NUDGE_GROUP) return;
     if (authState !== "loggedIn" || !premiumLoaded) return;
     handledNotificationId.current = request.identifier;
     Notifications.clearLastNotificationResponse();
     handlePaywallNudgeTap(data, config, isPremium);
-  }, [lastNotificationResponse, authState, premiumLoaded, config, isPremium]);
+  }, [lastNotificationResponse, authState, premiumLoaded, config, isPremium, user, navReady]);
 
   // Hård paywall: när spärren är på och användaren inte är premium visas bara paywallen.
   // Täcker appstart, förfallen prenumeration och försök att nå scanningen. Nya användare
@@ -411,7 +430,7 @@ function AppContent() {
         {authState === "underageBlocked" ? (
           <UnderageBlockedScreen />
         ) : (
-          <NavigationContainer ref={navigationRef}>
+          <NavigationContainer ref={navigationRef} onReady={() => setNavReady(true)}>
             {authState === "loggedIn" && (
               <MainStack
                 initialRouteName={

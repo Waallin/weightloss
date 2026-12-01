@@ -53,7 +53,7 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `notification_settings_changed` | Växeln Tips & offers i Preferences | `setting` (`tips_and_offers`), `enabled` |
 | `returned_after_signup` | Första återkomst | `days_since_signup` |
 | `account_linked` | Apple kopplat | - |
-| `friend_code_shared` | Delningsmenyn för vänkoden stängs (Bjud in på hemskärmen, Share my code) | `source` (`home_empty`/`home_row`/`friends_screen`/`settings`), `completed` (något valdes i menyn), `activity_type` |
+| `friend_code_shared` | Delningsmenyn för inbjudan stängs (vänkod + KUDOOFRIEND-länken, "Share invite & free month", Bjud in på hemskärmen). Ersätter gåvo-eventen från #15 | `source` (`home_empty`/`home_row`/`friends_screen`/`settings`/`notification`), `completed` (något valdes i menyn), `activity_type` |
 | `friend_request_sent` | Vänförfrågan skickad med kod | `source`, `friends_count` |
 | `friend_added` | Ny vän (en gång per vänskap och enhet) | `role` (`accepter` = tryckte Accept, `requester` = den andra accepterade), `friends_count`, `days_since_signup` |
 | `friends_row_tapped` | Tryck i vänraden/vänkortet på hemskärmen | `target` (`friend`/`invite`/`see_all`/`have_code`/`request`), `friends_count` |

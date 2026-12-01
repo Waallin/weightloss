@@ -4,7 +4,7 @@ import { externalLinks } from "../constants/links";
 import { trackMixpanelEvent } from "./mixpanel";
 
 /** Var användaren kom in till vänflödet. */
-export type FriendShareSource = "home_empty" | "home_row" | "friends_screen" | "settings";
+export type FriendShareSource = "home_empty" | "home_row" | "friends_screen" | "settings" | "notification";
 
 export const friendInviteMessage = (code: string) =>
   `Let's do Kudoo together 🔥 Add me with my friend code ${code}. ` +
