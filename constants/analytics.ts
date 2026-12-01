@@ -41,6 +41,7 @@ export const analyticsEvents = {
   saveProgressViewed: "save_progress_viewed",
   saveProgressDismissed: "save_progress_dismissed",
   accountLinked: "account_linked",
+  accountOwnerClaimed: "account_owner_claimed",
   dietManualAdded: "diet_manual_added",
   articleViewed: "article_viewed",
 

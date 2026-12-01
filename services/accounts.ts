@@ -7,6 +7,9 @@ import {
 } from "firebase/auth";
 import { auth } from "./firebaseConfig";
 import { getDocument, updateDocument } from "./firebase";
+import { trackMixpanelEvent } from "./mixpanel";
+import { analyticsEvents } from "../constants/analytics";
+import { accountKeyType } from "../utils/accountKey";
 
 /**
  * Dokument-id i `users/` kallas fortfarande `user.email` i resten av appen.
@@ -63,7 +66,40 @@ export const restoreFromApple = async (
   const candidates = [email, result.user.uid].filter(Boolean) as string[];
   for (const docId of candidates) {
     const user = await getDocument("users", docId);
-    if (user) return { docId, user };
+    if (user) return { docId, user: await claimAccountOwner(docId, user) };
   }
   return null;
+};
+
+/**
+ * Ser till att det finns en Firebase-session. Gamla konton har ofta ingen (sessionen
+ * sparades inte förr), och de stängda Firestore-reglerna kräver inloggning.
+ */
+export const ensureFirebaseSession = async (): Promise<User | null> => {
+  if (auth.currentUser) return auth.currentUser;
+  try {
+    return await startAnonymousSession();
+  } catch (error) {
+    console.log("Could not start Firebase session:", error);
+    return null;
+  }
+};
+
+/**
+ * Ger kontot en ägare: `ownerUid` = sessionens uid. Krävs för konton vars dokument-id inte är
+ * uid:n (gamla e-postkonton, Apple-återställda konton), annars låses de ute av reglerna.
+ * Skrivs bara när den saknas eller pekar på en annan uid; reglerna tillåter det så länge
+ * man redan är ägare (eller reglerna fortfarande är öppna). Returnerar det uppdaterade kontot.
+ */
+export const claimAccountOwner = async (docId: string, user: any): Promise<any> => {
+  const uid = auth.currentUser?.uid;
+  if (!uid || !docId || docId === uid || user?.ownerUid === uid) return user;
+  const ok = await updateDocument("users", docId, { ownerUid: uid });
+  if (!ok) return user;
+  void trackMixpanelEvent(analyticsEvents.accountOwnerClaimed, {
+    account_key: accountKeyType(docId),
+    had_owner: !!user?.ownerUid,
+    sign_in_provider: auth.currentUser?.isAnonymous ? "anonymous" : "apple",
+  });
+  return { ...user, ownerUid: uid };
 };

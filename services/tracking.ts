@@ -13,6 +13,7 @@ import {
 import { identifyTikTokUser, logTikTokCustomEvent, logTikTokEvent } from "./tiktoksdk";
 import { logMetaEvent } from "./metasdk";
 import { updateDocument } from "./firebase";
+import { accountKeyType, accountOwnerState } from "../utils/accountKey";
 import useUserStore from "../stores/useUserStore";
 
 /**
@@ -50,6 +51,10 @@ export const refreshSuperProperties = async (user: any) => {
     app_version: Constants.expoConfig?.version ?? "",
     flow_version: FLOW_VERSION,
     account_type: accountType(user),
+    // Gamla konton har e-posten som dokument-id. `account_owner` visar om de fått en ägare
+    // (ownerUid) inför att Firestore-reglerna stängs.
+    account_key: accountKeyType(user?.email),
+    account_owner: accountOwnerState(user),
     device_region: deviceRegion(),
     is_internal: __DEV__,
     ...(createdMs != null

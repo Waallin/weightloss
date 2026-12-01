@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// Kudoo – Firestore-regler.
+// Varje användare kommer bara åt sitt eget konto. Katalogen (food/recipes) läses av
+// inloggade och skrivs bara av admin. Allt som inte står här är stängt.
+//
+// Kontodokument har två sorters id:
+//  - nya konton: Firebase-uid (anonymt, ev. kopplat till Apple)
+//  - gamla konton: e-postadressen. De får en ägare via `ownerUid` (appen sätter den vid start)
+//    eller nås via Apple-inloggning med samma e-post.
+// Rollback: firebase/rollback/
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function verifiedEmail() {
+      return signedIn()
+        && request.auth.token.get('email', null) != null
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    // Admin (kudoo_admin) loggar in med Google-kontot nedan.
+    function isAdmin() {
+      return verifiedEmail() && request.auth.token.email == 'viktor@devember.se';
+    }
+
+    function userDoc(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    // Ägare: uid-id, ownerUid på dokumentet, eller Apple-inloggning med e-posten som id.
+    function isOwner(userId) {
+      return signedIn() && (
+        userId == request.auth.uid
+        || (verifiedEmail() && request.auth.token.email.lower() == userId.lower())
+        || (exists(userDoc(userId)) && get(userDoc(userId)).data.get('ownerUid', null) == request.auth.uid)
+      );
+    }
+
+    // ownerUid får bara sättas till den egna uid:n eller lämnas orörd.
+    function ownerUidOk() {
+      let newOwner = request.resource.data.get('ownerUid', null);
+      let oldOwner = resource == null ? null : resource.data.get('ownerUid', null);
+      return newOwner == null || newOwner == request.auth.uid || newOwner == oldOwner;
+    }
+
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if signedIn()
+        && userId == request.auth.uid
+        && ownerUidOk();
+      allow update: if isOwner(userId) && ownerUidOk();
+
+      // days/{dateKey} och days/{dateKey}/foodEntries/{id}.
+      // (Inte /{sub=**}: i rules v2 matchar den även själva kontodokumentet.)
+      match /days/{rest=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Appinställningar läses före inloggning (onboarding). Ändras bara i konsolen.
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Katalogen
+    match /food/{itemId} {
+      allow read: if signedIn() || isAdmin();
+      allow write: if isAdmin();
+    }
+    match /recipes/{itemId} {
+      allow read: if signedIn() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Feedback och buggrapporter (PR #14). Inloggning krävs inte: äldre konton kan
+    // sakna Firebase-session. Ingen kan läsa, ändra eller radera, och posten måste ha rätt form.
+    match /feedback/{feedbackId} {
+      allow read, update, delete: if false;
+      allow create: if isValidFeedback(request.resource.data);
+    }
+
+    function isValidFeedback(d) {
+      return d.keys().hasOnly([
+          'type', 'message', 'email', 'userId', 'authUid', 'appVersion',
+          'buildNumber', 'platform', 'osVersion', 'deviceModel', 'locale',
+          'isPremium', 'screenshotUrl', 'screenshotFailed', 'status', 'createdAt'
+        ])
+        && d.keys().hasAll(['type', 'message', 'status', 'createdAt'])
+        && d.type in ['bug', 'idea', 'other']
+        && d.message is string
+        && d.message.size() >= 10
+        && d.message.size() <= 2000
+        && (d.get('email', null) == null || (d.email is string && d.email.size() <= 200))
+        && (d.get('userId', null) == null || (d.userId is string && d.userId.size() <= 200))
+        && (d.get('authUid', null) == null || (signedIn() && d.authUid == request.auth.uid))
+        && (d.get('screenshotUrl', null) == null || (d.screenshotUrl is string && d.screenshotUrl.size() <= 1000))
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    // Allt annat är stängt.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

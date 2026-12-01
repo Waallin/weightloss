@@ -17,6 +17,7 @@ import useConfettiStore from "./stores/useConfettiStore";
 import { increment } from "firebase/firestore";
 import { auth } from "./services/firebaseConfig";
 import { refreshSuperProperties, trackReturnIfNeeded } from "./services/tracking";
+import { claimAccountOwner, ensureFirebaseSession } from "./services/accounts";
 import { calculatePoints } from "./services/dietPoints";
 import { syncToday } from "./services/firebase";
 import useTodayProgressStore from "./stores/useTodayProgressStore";
@@ -319,6 +320,9 @@ function AppContent() {
       return false;
     }
 
+    // Gamla konton saknar ofta Firebase-session; reglerna kräver inloggning
+    await ensureFirebaseSession();
+
     // Ett nätverksfel får inte tolkas som att kontot saknas, då loggas användaren ut för gott
     const dietRef = "users/" + user + "/days/" + getDateKey() + "/foodEntries";
     let userData;
@@ -335,7 +339,8 @@ function AppContent() {
     }
 
     if (userData) {
-    
+      userData = await claimAccountOwner(user, userData);
+
       // Behöver inte vänta in skrivningen innan appen visas
       updateDocument("users", user, {
         totalAppsOpen: increment(1),

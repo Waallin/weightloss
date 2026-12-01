@@ -97,6 +97,7 @@ const AuthScreen = () => {
         ...(autoStart ? DEFAULT_PROFILE : {}),
         ...user,
         email: docId,
+        ownerUid: docId,
         isAnonymous: true,
         createdAt: new Date(),
         lastActiveAt: new Date(),
