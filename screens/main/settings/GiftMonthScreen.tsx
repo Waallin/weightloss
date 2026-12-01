@@ -105,7 +105,7 @@ const GiftMonthScreen = () => {
         }}
       >
         Losing weight is more fun with someone you care about. Bring them along,
-        their first month of Kudoo Premium is on you.
+        the first month of Kudoo is free.
       </Text>
     </MotiView>
   );
@@ -153,15 +153,6 @@ const GiftMonthScreen = () => {
         <GoBackHeaderComponent title="Gift a month" />
         {renderHero()}
         {renderSteps()}
-        <Text
-          style={{
-            ...typography.small,
-            color: colors.goals.muted,
-            textAlign: "center",
-          }}
-        >
-          For new Kudoo Premium subscribers. One per Apple ID.
-        </Text>
       </ScrollView>
       {/* Knappen ligger fast i botten så att den alltid syns */}
       <MotiView
