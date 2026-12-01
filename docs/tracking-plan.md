@@ -47,6 +47,10 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `health_permission_prompted` | iOS-frågan för steg visas | `source` |
 | `steps_first_detected` | Första gången steg > 0 | - |
 | `notification_permission_result` | Efter notisfrågan | `result` |
+| `paywall_nudges_scheduled` | Första gången betalväggen visas och notiser är tillåtna: påminnelse dag 1 (+ erbjudande dag 4) schemaläggs | `count`, `offer` (erbjudandet med), `personalized` (texten nämner första måltiden) |
+| `notification_opened` | Tryck på en notis från betalväggen | `group` (`paywall_nudges`), `notif_id` (`paywall_day1`/`paywall_offer_day4`), `target` (`paywall`/`offer`), `is_premium` |
+| `offer_code_opened` | Apples inlösensida för erbjudandekoden öppnas | `code`, `source` (`notification`) |
+| `notification_settings_changed` | Växeln Tips & offers i Preferences | `setting` (`tips_and_offers`), `enabled` |
 | `returned_after_signup` | Första återkomst | `days_since_signup` |
 | `account_linked` | Apple kopplat | - |
 | `account_deleted` | Konto raderat | - |

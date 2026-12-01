@@ -29,7 +29,13 @@ const currentYear = new Date().getFullYear()
 import { identifyMixpanel, initializeMixpanel, trackMixpanelEvent } from "./services/mixpanel";
 import { analyticsEvents } from "./constants/analytics";
 import useUnitsStore from "./stores/useUnitsStore";
-import { scheduleActiveUserNotifications } from "./services/notifications";
+import * as Notifications from "expo-notifications";
+import {
+  cancelPaywallNudges,
+  handlePaywallNudgeTap,
+  scheduleActiveUserNotifications,
+} from "./services/notifications";
+import { PAYWALL_NUDGE_GROUP } from "./services/paywallNudges";
 import { initializeMetaTracking } from "./services/metasdk";
 import { initializeTikTokTracking } from "./services/tiktoksdk";
 import { initRevenueCat, subscribeToPremium } from "./services/revenuecat";
@@ -148,7 +154,6 @@ function AppContent() {
     const config = await handleConfig();
     await identifyUser();
     const trackMixpanelInstall = await handleTrackMixpanelInstall();
-    const scheduledNotifications = await scheduleActiveUserNotifications();
     await hydrateUnits();
   };
 
@@ -175,6 +180,38 @@ function AppContent() {
 
 
 
+
+  // Dagliga påminnelser bara till den som släpps förbi paywall-spärren (provperiod, Premium,
+  // grandfathered eller spärren av). Körs om när premiumstatus ändras: startad provperiod
+  // schemalägger, utgången Premium tar bort.
+  const notificationsAllowed =
+    authState === "loggedIn" && premiumLoaded && user
+      ? getPaywallGate({ config, user, isPremium, premiumLoaded }) === "allow"
+      : null;
+  useEffect(() => {
+    if (notificationsAllowed === null) return;
+    scheduleActiveUserNotifications({ allowed: notificationsAllowed }).catch((error) =>
+      console.log("Could not schedule notifications:", error)
+    );
+    // Förbi betalväggen (t.ex. startad provperiod): inga fler påminnelser eller erbjudanden därifrån
+    if (notificationsAllowed) {
+      cancelPaywallNudges().catch((error) => console.log("Could not cancel paywall nudges:", error));
+    }
+  }, [notificationsAllowed]);
+
+  // Tryck på en notis från betalväggen. Väntar tills inloggning och config är klara.
+  const lastNotificationResponse = Notifications.useLastNotificationResponse();
+  const handledNotificationId = useRef<string | null>(null);
+  useEffect(() => {
+    const request = lastNotificationResponse?.notification.request;
+    if (!request || handledNotificationId.current === request.identifier) return;
+    const data = request.content.data as any;
+    if (data?.group !== PAYWALL_NUDGE_GROUP) return;
+    if (authState !== "loggedIn" || !premiumLoaded) return;
+    handledNotificationId.current = request.identifier;
+    Notifications.clearLastNotificationResponse();
+    handlePaywallNudgeTap(data, config, isPremium);
+  }, [lastNotificationResponse, authState, premiumLoaded, config, isPremium]);
 
   // Hård paywall: när spärren är på och användaren inte är premium visas bara paywallen.
   // Täcker appstart, förfallen prenumeration och försök att nå scanningen. Nya användare

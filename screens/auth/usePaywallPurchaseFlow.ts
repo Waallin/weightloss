@@ -14,7 +14,6 @@ import {
   type PaywallOfferProducts,
   type PaywallPlan,
 } from "./paywallProductAnalytics";
-import { handleReminderNotification } from "../../services/notifications";
 import { logTikTokEvent, logTikTokPurchase } from "../../services/tiktoksdk";
 import { TikTokEventName } from "react-native-tiktok-business-sdk";
 function resetToApp(navigation: NavigationProp<ParamListBase>) {
