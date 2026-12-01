@@ -187,12 +187,12 @@ const FriendsRow = () => {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ ...typography.bodySemiBold, fontSize: 16, color: colors.text.primary }}>
-              Walk with a friend
+              Follow each other's steps
             </Text>
             <Text style={{ ...typography.body, fontSize: 14, lineHeight: 20, color: colors.goals.muted, marginTop: 2 }}>
               {outgoing.length > 0
                 ? `Waiting for ${outgoing[0].recipientName} to accept.`
-                : "See each other's steps and streak. Never weight or food."}
+                : "Invite a friend, see each other's steps every day and push each other to 5,000. Never weight or food."}
             </Text>
           </View>
         </View>
