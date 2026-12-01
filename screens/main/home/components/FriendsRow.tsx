@@ -16,7 +16,7 @@ import { myUid } from "../../../../services/friends";
 import { shareFriendCode } from "../../../../services/friendShare";
 import { trackMixpanelEvent } from "../../../../services/mixpanel";
 import { AVATAR_COLORS, distinctColors } from "../../../../utils/friendCode";
-import { STREAK_STEP_GOAL, visibleFriendState } from "../../../../utils/streak";
+import { STREAK_STEP_GOAL } from "../../../../utils/streak";
 import FriendSheet from "../../friends/FriendSheet";
 import { bestJoint, buildFriendViews, formatSteps, shortSteps, type FriendView } from "../../friends/friendView";
 
@@ -44,7 +44,6 @@ const Tile = ({
   done,
   connected,
   streak,
-  you,
   showStreakRow,
 }: {
   name: string;
@@ -53,7 +52,6 @@ const Tile = ({
   done: boolean;
   connected: boolean;
   streak: number;
-  you?: boolean;
   /** Reservera plats för streak-chippet (bara när någon i raden har en streak) */
   showStreakRow: boolean;
 }) => (
@@ -63,7 +61,7 @@ const Tile = ({
       numberOfLines={1}
       style={{ ...typography.bodySemiBold, fontSize: 13, color: colors.text.primary, marginTop: 8 }}
     >
-      {you ? "You" : name}
+      {name}
     </Text>
     <Text
       style={{
@@ -85,7 +83,7 @@ const Tile = ({
 );
 
 /** Vännerna på hemskärmen: stegringar och steg-streak, eller ett inbjudningskort utan vänner. */
-const FriendsRow = ({ mySteps, myStepsConnected }: { mySteps: number; myStepsConnected: boolean }) => {
+const FriendsRow = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const { myProfile, friendships, profiles } = useFriendsStore();
   const [open, setOpen] = useState<FriendView | null>(null);
@@ -98,15 +96,11 @@ const FriendsRow = ({ mySteps, myStepsConnected }: { mySteps: number; myStepsCon
   const incoming = me ? friendships.filter((f) => f.status === "pending" && f.requestedBy !== me) : [];
   const outgoing = me ? friendships.filter((f) => f.status === "pending" && f.requestedBy === me) : [];
   const joint = bestJoint(views);
-  const myStreak = visibleFriendState(myProfile ?? null).streak;
-  const showStreakRow = myStreak > 0 || views.some((v) => v.streak > 0);
+  const showStreakRow = views.some((v) => v.streak > 0);
   const tileColors = useMemo(
     () =>
-      distinctColors([
-        { uid: me ?? "me", color: myProfile?.avatarColor },
-        ...views.map((v) => ({ uid: v.uid, color: v.color })),
-      ]),
-    [me, myProfile?.avatarColor, views],
+      distinctColors(views.map((v) => ({ uid: v.uid, color: v.color }))),
+    [views],
   );
 
   if (!me || myProfile === undefined) return null;
@@ -262,17 +256,6 @@ const FriendsRow = ({ mySteps, myStepsConnected }: { mySteps: number; myStepsCon
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}
       >
-        <Tile
-          you
-          name={myProfile?.name ?? "You"}
-          color={tileColors[me ?? "me"]}
-          showStreakRow={showStreakRow}
-          steps={mySteps}
-          done={myStepsConnected && mySteps >= STREAK_STEP_GOAL}
-          connected={myStepsConnected}
-          streak={myStreak}
-        />
-        <View style={{ width: 1, alignSelf: "stretch", marginVertical: 14, backgroundColor: "#EFEEF3" }} />
         {views.map((v, i) => (
           <MotiView
             key={v.uid}
