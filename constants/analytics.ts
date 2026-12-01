@@ -70,4 +70,6 @@ export const analyticsEvents = {
   feedbackSubmitted: "feedback_submitted",
   giftMonthViewed: "gift_month_viewed",
   giftMonthShared: "gift_month_shared",
+  giftMonthCardViewed: "gift_month_card_viewed",
+  giftMonthCardDismissed: "gift_month_card_dismissed",
 } as const;

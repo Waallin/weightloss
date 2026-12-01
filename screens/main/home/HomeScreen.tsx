@@ -26,6 +26,7 @@ import { trackMixpanelEvent } from "../../../services/mixpanel";
 import { analyticsEvents } from "../../../constants/analytics";
 import { trackStepsFirstDetected } from "../../../services/tracking";
 import SaveProgressCard from "./components/SaveProgressCard";
+import GiftMonthCard from "./components/GiftMonthCard";
 import GoalRing from "../../../components/GoalRing";
 import ConnectHealthSheet from "../../../components/ConnectHealthSheet";
 import useHealthConnected from "../../../hooks/useHealthConnected";
@@ -569,6 +570,8 @@ const HomeScreen = () => {
         {renderHeader()}
         {renderGoals()}
         <SaveProgressCard eligible={mealsCount > 0 || days.length > 1} />
+        {/* Från dag två, när användaren hunnit komma igång */}
+        <GiftMonthCard eligible={days.length > 1} />
         {renderNextUp()}
         {renderMeals()}
         {renderWeek()}

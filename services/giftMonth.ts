@@ -6,7 +6,10 @@ import { externalLinks } from "../constants/links";
 import { trackMixpanelEvent } from "./mixpanel";
 
 /** Var användaren kom in till gåvovyn. */
-export type GiftMonthSource = "settings" | "notification";
+export type GiftMonthSource = "settings" | "notification" | "home";
+
+/** Satt när användaren har delat gåvan; hemskärmskortet visas då inte mer. */
+export const GIFT_MONTH_SHARED_KEY = "giftMonth:sharedAt";
 
 const buildMessage = () =>
   `I've been using Kudoo to lose weight without counting calories – here's a free month on me 🎁 ${externalLinks.giftMonthRedeem}`;
@@ -21,6 +24,7 @@ export const shareGiftMonth = async (source: GiftMonthSource): Promise<boolean> 
   try {
     const result = await Share.share({ message: buildMessage() });
     const completed = result.action === Share.sharedAction;
+    if (completed) void AsyncStorage.setItem(GIFT_MONTH_SHARED_KEY, String(Date.now())).catch(() => {});
     void trackMixpanelEvent(analyticsEvents.giftMonthShared, {
       source,
       completed,

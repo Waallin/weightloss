@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Give a free month 🎁: Settings > Share Kudoo opens a gift screen (mascot, short text, how it works). "Share the gift 🎁" opens the iOS share sheet with a message and the Apple offer code link (1 free month on the yearly plan for new subscribers). Mixpanel: `gift_month_viewed`, `gift_month_shared`
+- Gift card on Home: from day two, a "Give a free month 🎁" card (same style as "Save your progress") opens the gift screen. "Not now" hides it for good; it also disappears once the gift has been shared. Mixpanel: `gift_month_card_viewed`, `gift_month_card_dismissed`
 - Gift notification: the day after a trial starts, at 18:30, a local notification "Losing weight is more fun together 💚" invites the user to give a friend a free month. Sent once; if notifications aren't allowed yet it is scheduled on a later app start. Tapping it opens the gift screen (`source: "notification"`)
 - Send feedback: Settings > Support > "Send feedback" opens a form where you pick Bug, Idea or Other, write a message (10–2000 characters), and can attach a screenshot and an email for a reply. Everything is saved in Firestore `feedback` with app version, build, OS, device model, locale and premium status, `status: "new"`. Screenshots go to Storage `feedback/{id}.jpg`; if the upload fails the message is still sent
 - Mixpanel: `feedback_viewed`, `feedback_submitted`
