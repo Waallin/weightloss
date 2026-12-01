@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [1.3.4] 2026-12-01
 
 ### Added
 - Give a friend a free month 🎁 (replaces the separate gift view from #15): the Friends screen opens with a green offer card, "Give a friend a free month", your code and "Share invite & free month". The message carries both the friend code and the KUDOOFRIEND link (1 month free on the annual plan for new users). Settings → Friends → "Give a friend a free month 🎁". The home invite card says "Give your friend one month free"; "Invite a friend" opens Friends and "Later" hides the card for three days (like "Save your progress")
