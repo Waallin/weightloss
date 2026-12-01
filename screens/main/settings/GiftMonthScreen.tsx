@@ -38,7 +38,7 @@ const STEPS: { icon: MaterialIconName; title: string; description: string }[] = 
   },
   {
     icon: "calendar-check-outline",
-    title: "First month on you",
+    title: "First month free",
     description: "Then the yearly plan, cancel anytime",
   },
 ];
