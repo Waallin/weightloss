@@ -14,6 +14,7 @@ import { identifyTikTokUser, logTikTokCustomEvent, logTikTokEvent } from "./tikt
 import { logMetaEvent } from "./metasdk";
 import { updateDocument } from "./firebase";
 import { accountKeyType, accountOwnerState } from "../utils/accountKey";
+import { toMillis } from "../utils/toMillis";
 import useUserStore from "../stores/useUserStore";
 
 /**
@@ -22,13 +23,6 @@ import useUserStore from "../stores/useUserStore";
  */
 export const FLOW_VERSION = "onb_v5_scan_first";
 
-const toMillis = (value: any): number | null => {
-  if (!value) return null;
-  if (typeof value.toMillis === "function") return value.toMillis();
-  if (typeof value.seconds === "number") return value.seconds * 1000;
-  const ms = new Date(value).getTime();
-  return Number.isNaN(ms) ? null : ms;
-};
 
 const deviceRegion = (): string => {
   try {

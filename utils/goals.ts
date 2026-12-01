@@ -1,6 +1,8 @@
-import { getDateKey, parseUserCreatedAt } from "./dateUtils";
+import { formatLocalYmd, getDateKey, parseUserCreatedAt } from "./dateUtils";
+import { STREAK_STEP_GOAL } from "./streak";
 
-export const STEP_GOAL = 5000;
+/** Samma mål som vänernas steg-streak (utils/streak.ts). */
+export const STEP_GOAL = STREAK_STEP_GOAL;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -46,9 +48,8 @@ export const stepsStatusFor = (steps: number) => {
 const startOfLocalDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-/** Matches `getDateKey()` (UTC date) for a local calendar day. */
-const dateKeyForLocalDay = (d: Date) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString().split("T")[0];
+/** Matches `getDateKey()` (local date) for a local calendar day. */
+const dateKeyForLocalDay = (d: Date) => formatLocalYmd(d);
 
 export type JourneyPosition = {
   /** 1–7 within the current block */

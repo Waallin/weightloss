@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Give a friend a free month 🎁 (replaces the separate gift view from #15): the Friends screen opens with a green offer card, "Give a friend a free month", your code and "Share invite & free month". The message carries both the friend code and the KUDOOFRIEND link (1 month free on the annual plan for new users). Settings → Friends → "Give a friend a free month 🎁". The home invite card says "Give your friend one month free"; "Invite a friend" opens Friends and "Later" hides the card for three days (like "Save your progress")
+- Notification the day after a trial starts, 18:30: "Losing weight is more fun together 💚 / Give a friend their first month free and follow each other's steps 🎁". Sent once; opens Friends (never past the hard paywall)
+- Friends: every user can create a friend code (e.g. `EMMA-7K3`) with the name friends see. Share it from the home screen or Settings → Friends (the message includes the KUDOOFRIEND free-month link for people without Kudoo). Entering a code sends a request; the friend taps Accept or Decline. Friends can be removed
+- Home screen: a Friends row under the goals with each friend's initial, 👟 steps today (✅ when 5,000 is reached) and 🔥 step streak, plus "You and Sara have both hit 5,000 steps 6 days in a row 🔥". Without friends it shows an invite card ("Invite a friend" / "I have a friend code")
+- Friends only see name, today's steps and the step streak, never weight, food or points (enforced by the Firestore rules). Streak = days in a row with at least 5,000 steps, read from Apple Health (so days the app wasn't opened count too). Friends' steps are as of the last time they opened Kudoo ("Updated 14:05")
+- Mixpanel: `friend_code_shared`, `friend_request_sent`, `friend_added`, `friends_row_tapped`, `friend_removed`; people properties `friends_count`, `has_friend`, `first_friend_at`; super property `has_friend`. RevenueCat attributes `has_friend`, `friends_count`
 - Paywall nudges: the first time the paywall is shown (and notifications are allowed), two local notifications are scheduled: day 1 a reminder that mentions the scanned meal ("Your pasta salad was 6 points 🍽️"), day 4 an offer "Your first month is on us 🎁" that opens Apple's offer code page (code `COMEBACK`, can be changed in `config/app.comebackOfferCode`). Same time of day as the visit, never before 09:00 or after 20:30. Both are removed when the user gets past the paywall (trial or Premium). Scheduled once per install
 - Preferences: "Tips & offers" switch. Off removes a scheduled offer right away
 - Mixpanel: `paywall_nudges_scheduled`, `notification_opened`, `offer_code_opened`, `notification_settings_changed`, people property `offers_opt_in`
@@ -17,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Firestore and Storage rules for `feedback` in `firebase/` (create only, no read). Paste them into the console rules before release
 
 ### Changed
+- Today's date key is now the local date (was UTC), so meals logged in the evening in the US or after midnight in Europe land on the right day
 - Accounts get an owner before the Firestore rules are closed: at startup the app makes sure there is a Firebase session (anonymous if missing) and writes `ownerUid` on accounts whose id is not the uid (old e-mail accounts, Apple-restored accounts). New accounts get `ownerUid` from the start. Mixpanel: `account_owner_claimed`, super properties `account_key` and `account_owner`
 - Firestore and Storage rules live in `firebase/` (`firestore.rules`, `storage.rules`) with emulator tests (`npm run test:rules`). Not deployed yet
 - Daily reminders (12:00, 16:00, 20:00) are only scheduled for users who get past the hard paywall (trial, Premium, grandfathered or paywall off). Users stuck on the paywall no longer get them, and already scheduled ones are removed. Starting a trial schedules them right away; losing Premium removes them

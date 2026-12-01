@@ -42,6 +42,12 @@ export const analyticsEvents = {
   saveProgressDismissed: "save_progress_dismissed",
   accountLinked: "account_linked",
   accountOwnerClaimed: "account_owner_claimed",
+  friendCodeShared: "friend_code_shared",
+  friendRequestSent: "friend_request_sent",
+  friendAdded: "friend_added",
+  friendsRowTapped: "friends_row_tapped",
+  friendRemoved: "friend_removed",
+  friendsCardDismissed: "friends_card_dismissed",
   dietManualAdded: "diet_manual_added",
   articleViewed: "article_viewed",
 
