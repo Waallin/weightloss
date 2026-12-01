@@ -57,7 +57,7 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `friend_request_sent` | Vänförfrågan skickad med kod | `source`, `friends_count` |
 | `friend_added` | Ny vän (en gång per vänskap och enhet) | `role` (`accepter` = tryckte Accept, `requester` = den andra accepterade), `friends_count`, `days_since_signup` |
 | `friends_row_tapped` | Tryck i vänraden/vänkortet på hemskärmen | `target` (`friend`/`invite`/`see_all`/`have_code`/`request`), `friends_count` |
-| `friends_card_dismissed` | Inbjudningskortet (utan vänner) kryssas bort. Första gången döljs det i 14 dagar, andra gången för gott | `times` |
+| `friends_card_dismissed` | "Later" på inbjudningskortet (utan vänner). Döljer det i tre dagar | `times` |
 | `friend_removed` | Vän borttagen i vänkortet | `friends_count` (efter), `friendship_days` |
 | `account_owner_claimed` | Kontot fick `ownerUid` (gamla e-postkonton vid appstart eller Apple-återställning, inför stängda Firestore-regler) | `account_key`, `had_owner`, `sign_in_provider` |
 | `account_deleted` | Konto raderat | - |

@@ -34,7 +34,8 @@ const cardStyle = {
 
 const TILE_WIDTH = 74;
 const INVITE_CARD_DISMISS_KEY = "friends:inviteCardDismissed";
-const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
+/** Som "Save your progress": "Later" döljer kortet i tre dagar. */
+const SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
 const RING = 64;
 
 type Target = "friend" | "invite" | "see_all" | "have_code" | "request";
@@ -93,13 +94,13 @@ const FriendsRow = () => {
   const [cardHidden, setCardHidden] = useState(true);
   const me = myUid();
 
-  // Inbjudningskortet kan kryssas bort: första gången i 14 dagar, andra gången för gott.
+  // "Later" döljer inbjudningskortet i tre dagar, sedan kommer det tillbaka.
   useEffect(() => {
     AsyncStorage.getItem(INVITE_CARD_DISMISS_KEY)
       .then((raw) => {
         const state = raw ? (JSON.parse(raw) as { at: number; count: number }) : null;
         if (!state) return setCardHidden(false);
-        setCardHidden(state.count >= 2 || Date.now() - state.at < SNOOZE_MS);
+        setCardHidden(Date.now() - state.at < SNOOZE_MS);
       })
       .catch(() => setCardHidden(false));
   }, []);
@@ -182,29 +183,10 @@ const FriendsRow = () => {
 
   // ---------- Inga vänner än ----------
   if (views.length === 0) {
-    // Bortkryssat: visas bara igen om någon skickar en förfrågan (vänner finns kvar i Inställningar)
+    // Dolt med "Later": visas ändå om någon skickar en förfrågan (vänner finns kvar i Inställningar)
     if (cardHidden && incoming.length === 0) return null;
     return (
       <View style={{ ...cardStyle, padding: spacing.md + 2, gap: 14 }}>
-        <TouchableOpacity
-          accessibilityLabel="Hide"
-          hitSlop={12}
-          onPress={dismissCard}
-          style={{
-            position: "absolute",
-            top: 12,
-            right: 12,
-            zIndex: 2,
-            width: 28,
-            height: 28,
-            borderRadius: 14,
-            backgroundColor: "#F2F2F4",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Ionicons name="close" size={16} color={colors.goals.muted} />
-        </TouchableOpacity>
         {requestChip}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <View style={{ flexDirection: "row", width: 88, height: 44 }}>
@@ -232,7 +214,7 @@ const FriendsRow = () => {
               </View>
             ))}
           </View>
-          <View style={{ flex: 1, paddingRight: 22 }}>
+          <View style={{ flex: 1 }}>
             <Text style={{ ...typography.bodySemiBold, fontSize: 16, color: colors.text.primary }}>
               Follow each other's steps
             </Text>
@@ -263,7 +245,10 @@ const FriendsRow = () => {
         ) : null}
         <TouchableOpacity
           activeOpacity={0.85}
-          onPress={() => invite("home_empty")}
+          onPress={() => {
+            tapped("invite");
+            navigation.navigate("FriendsScreen", { source: "home_empty" });
+          }}
           style={{
             height: 50,
             borderRadius: 16,
@@ -279,13 +264,10 @@ const FriendsRow = () => {
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => {
-            tapped("have_code");
-            navigation.navigate("FriendsScreen", { action: "code", source: "home_empty" });
-          }}
-          style={{ height: 28, alignItems: "center", justifyContent: "center" }}
+          onPress={dismissCard}
+          style={{ height: 36, alignItems: "center", justifyContent: "center" }}
         >
-          <Text style={{ ...typography.bodySemiBold, fontSize: 14, color: colors.goals.muted }}>I have a friend code</Text>
+          <Text style={{ ...typography.cardTitle, color: colors.goals.muted }}>Later</Text>
         </TouchableOpacity>
       </View>
     );
