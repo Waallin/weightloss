@@ -12,7 +12,7 @@ Startar Firestore- och Storage-emulatorn (kräver `firebase-tools` och Java) och
 ```bash
 firebase deploy --only firestore:rules,storage --project kudoo-36de9
 ```
-Kontrollera direkt efteråt: ett nytt konto, ett gammalt e-postkonto och `kudoo_admin`.
+Kontrollera direkt efteråt: ett nytt konto och ett gammalt e-postkonto (logga mat, öppna matlistan med bilder).
 
 ## Rulla tillbaka
 De regler som gällde före stängningen ligger i `rollback/`. Kopiera in dem i konsolen
@@ -28,7 +28,7 @@ cp firebase/rollback/storage.rules.2026-12-01 /tmp/storage.rules
 |---|---|---|
 | `users/{id}` + `days/**` | ägaren | ägaren (nytt konto bara på egen uid) |
 | `config/*` | alla (läses före inloggning) | ingen (konsolen) |
-| `food/*`, `recipes/*` (+ Storage) | inloggade | admin (verifierad e-post i reglerna) |
+| `food/*`, `recipes/*` (+ Storage) | inloggade | ingen klient (ändras i konsolen). `kudoo_admin` används inte längre |
 | `feedback/*` (+ Storage) | ingen | alla, bara nya poster med rätt form |
 | allt annat | ingen | ingen |
 

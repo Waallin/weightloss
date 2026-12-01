@@ -8,14 +8,13 @@ import {
 } from "@firebase/rules-unit-testing";
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 
-const ADMIN_EMAIL = "viktor@devember.se";
 const IMAGE = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const jpeg = { contentType: "image/jpeg" };
 
 let env;
 const anon = (uid) => env.authenticatedContext(uid).storage();
-const admin = (verified = true) =>
-  env.authenticatedContext("admin-uid", { email: ADMIN_EMAIL, email_verified: verified }).storage();
+const verified = () =>
+  env.authenticatedContext("v-uid", { email: "viktor@devember.se", email_verified: true }).storage();
 const nobody = () => env.unauthenticatedContext().storage();
 
 before(async () => {
@@ -46,15 +45,13 @@ describe("katalogbilder", () => {
     await assertFails(getDownloadURL(ref(nobody(), "food/f1/cover.jpg")));
   });
 
-  test("bara admin laddar upp och raderar", async () => {
+  test("ingen klient kan ladda upp, skriva över eller radera", async () => {
     await assertFails(uploadBytes(ref(anon("alice"), "food/f2/cover.jpg"), IMAGE, jpeg));
     await assertFails(uploadBytes(ref(nobody(), "recipes/r2/cover.jpg"), IMAGE, jpeg));
-    await assertFails(uploadBytes(ref(admin(false), "food/f2/cover.jpg"), IMAGE, jpeg));
-    await assertSucceeds(uploadBytes(ref(admin(), "food/f2/cover.jpg"), IMAGE, jpeg));
-    await assertSucceeds(uploadBytes(ref(admin(), "recipes/r2/cover.png"), IMAGE, { contentType: "image/png" }));
-    await assertFails(uploadBytes(ref(admin(), "food/f3/notes.txt"), IMAGE, { contentType: "text/plain" }));
+    await assertFails(uploadBytes(ref(verified(), "food/f2/cover.jpg"), IMAGE, jpeg));
+    await assertFails(uploadBytes(ref(verified(), "food/f1/cover.jpg"), IMAGE, jpeg));
     await assertFails(deleteObject(ref(anon("alice"), "food/f1/cover.jpg")));
-    await assertSucceeds(deleteObject(ref(admin(), "food/f1/cover.jpg")));
+    await assertFails(deleteObject(ref(verified(), "recipes/r1/cover.jpg")));
   });
 });
 

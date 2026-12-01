@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Kudoo – Firestore-regler.
 // Varje användare kommer bara åt sitt eget konto. Katalogen (food/recipes) läses av
-// inloggade och skrivs bara av admin. Allt som inte står här är stängt.
+// inloggade och är skrivskyddad för klienter (ändras bara i konsolen). Allt annat är stängt.
 //
 // Kontodokument har två sorters id:
 //  - nya konton: Firebase-uid (anonymt, ev. kopplat till Apple)
@@ -21,11 +21,6 @@ service cloud.firestore {
       return signedIn()
         && request.auth.token.get('email', null) != null
         && request.auth.token.get('email_verified', false) == true;
-    }
-
-    // Admin (kudoo_admin) loggar in med Google-kontot nedan.
-    function isAdmin() {
-      return verifiedEmail() && request.auth.token.email == 'viktor@devember.se';
     }
 
     function userDoc(userId) {
@@ -68,14 +63,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Katalogen
+    // Katalogen: skrivskyddad för klienter, ändras bara i konsolen.
     match /food/{itemId} {
-      allow read: if signedIn() || isAdmin();
-      allow write: if isAdmin();
+      allow read: if signedIn();
+      allow write: if false;
     }
     match /recipes/{itemId} {
-      allow read: if signedIn() || isAdmin();
-      allow write: if isAdmin();
+      allow read: if signedIn();
+      allow write: if false;
     }
 
     // Feedback och buggrapporter (PR #14). Inloggning krävs inte: äldre konton kan

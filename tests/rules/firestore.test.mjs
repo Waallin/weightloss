@@ -18,7 +18,6 @@ import {
   updateDoc,
 } from "firebase/firestore";
 
-const ADMIN_EMAIL = "viktor@devember.se";
 const LEGACY_ID = "legacy@example.com";
 
 let env;
@@ -142,7 +141,7 @@ describe("config", () => {
     await assertSucceeds(getDoc(doc(nobody(), "config/app")));
     await assertSucceeds(getDoc(doc(nobody(), "config/paywall_reminder")));
     await assertFails(setDoc(doc(anon("alice"), "config/app"), { hardPaywall: false }));
-    await assertFails(setDoc(doc(apple("v", ADMIN_EMAIL), "config/app"), { hardPaywall: false }));
+    await assertFails(setDoc(doc(apple("v", "viktor@devember.se"), "config/app"), { hardPaywall: false }));
   });
 });
 
@@ -154,14 +153,14 @@ describe("katalog (food/recipes)", () => {
     await assertFails(getDoc(doc(nobody(), "recipes/r1")));
   });
 
-  test("bara admin skriver", async () => {
+  test("ingen klient kan skriva", async () => {
     await assertFails(setDoc(doc(anon("alice"), "food/f2"), { title: "x" }));
     await assertFails(setDoc(doc(nobody(), "recipes/r2"), { title: "x" }));
-    await assertFails(setDoc(doc(apple("v", ADMIN_EMAIL, false), "food/f2"), { title: "x" }));
-    const admin = apple("admin-uid", ADMIN_EMAIL);
-    await assertSucceeds(setDoc(doc(admin, "food/f2"), { title: "Banana" }));
-    await assertSucceeds(setDoc(doc(admin, "recipes/r2"), { title: "Stew" }));
-    await assertSucceeds(deleteDoc(doc(admin, "food/f2")));
+    await assertFails(updateDoc(doc(anon("alice"), "food/f1"), { title: "x" }));
+    await assertFails(deleteDoc(doc(anon("alice"), "recipes/r1")));
+    const verified = apple("v-uid", "viktor@devember.se");
+    await assertFails(setDoc(doc(verified, "food/f2"), { title: "Banana" }));
+    await assertFails(deleteDoc(doc(verified, "food/f1")));
   });
 });
 
