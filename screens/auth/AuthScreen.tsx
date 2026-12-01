@@ -22,10 +22,7 @@ import { paywallCopy } from "../../constants/texts";
 import PrimaryButtonComponent from "../../components/PrimaryButtonComponent";
 import { restoreFromApple, startAnonymousSession } from "../../services/accounts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import {
-  getNotificationToken,
-  scheduleActiveUserNotifications,
-} from "../../services/notifications";
+import { getNotificationToken } from "../../services/notifications";
 import { identifyMixpanel, trackMixpanelEvent } from "../../services/mixpanel";
 import { linkRevenueCatToAccount } from "../../services/premiumSync";
 import { analyticsEvents } from "../../constants/analytics";
@@ -119,7 +116,7 @@ const AuthScreen = () => {
       } catch {
         // Notiser nekade eller otillgängliga – fortsätt utan token
       }
-      scheduleActiveUserNotifications();
+      // Dagliga påminnelser schemaläggs i App.tsx först när kontot har provperiod eller Premium
 
       await identifyMixpanel(docId);
       await linkRevenueCatToAccount(docId);

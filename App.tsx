@@ -148,7 +148,6 @@ function AppContent() {
     const config = await handleConfig();
     await identifyUser();
     const trackMixpanelInstall = await handleTrackMixpanelInstall();
-    const scheduledNotifications = await scheduleActiveUserNotifications();
     await hydrateUnits();
   };
 
@@ -175,6 +174,20 @@ function AppContent() {
 
 
 
+
+  // Dagliga påminnelser bara till den som släpps förbi paywall-spärren (provperiod, Premium,
+  // grandfathered eller spärren av). Körs om när premiumstatus ändras: startad provperiod
+  // schemalägger, utgången Premium tar bort.
+  const notificationsAllowed =
+    authState === "loggedIn" && premiumLoaded && user
+      ? getPaywallGate({ config, user, isPremium, premiumLoaded }) === "allow"
+      : null;
+  useEffect(() => {
+    if (notificationsAllowed === null) return;
+    scheduleActiveUserNotifications({ allowed: notificationsAllowed }).catch((error) =>
+      console.log("Could not schedule notifications:", error)
+    );
+  }, [notificationsAllowed]);
 
   // Hård paywall: när spärren är på och användaren inte är premium visas bara paywallen.
   // Täcker appstart, förfallen prenumeration och försök att nå scanningen. Nya användare
