@@ -54,6 +54,8 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `returned_after_signup` | Första återkomst | `days_since_signup` |
 | `account_linked` | Apple kopplat | - |
 | `account_deleted` | Konto raderat | - |
+| `feedback_viewed` | Feedback-skärmen öppnas (Inställningar > Send feedback) | - |
+| `feedback_submitted` | Feedback sparad i Firestore `feedback` | `type` (`bug`/`idea`/`other`), `has_screenshot`, `screenshot_failed`, `has_email`, `message_length`, `is_premium`. Själva texten skickas inte |
 
 `diet_scan_added`, `diet_manual_added`, `diet_food_added`, `diet_recipe_added` skickas fortfarande parallellt med `meal_logged` under en övergångsperiod. Ta bort dem när jämförelsen bakåt inte behövs längre.
 

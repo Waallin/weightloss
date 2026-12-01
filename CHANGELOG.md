@@ -12,10 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Paywall nudges: the first time the paywall is shown (and notifications are allowed), two local notifications are scheduled: day 1 a reminder that mentions the scanned meal ("Your pasta salad was 6 points 🍽️"), day 4 an offer "Your first month is on us 🎁" that opens Apple's offer code page (code `COMEBACK`, can be changed in `config/app.comebackOfferCode`). Same time of day as the visit, never before 09:00 or after 20:30. Both are removed when the user gets past the paywall (trial or Premium). Scheduled once per install
 - Preferences: "Tips & offers" switch. Off removes a scheduled offer right away
 - Mixpanel: `paywall_nudges_scheduled`, `notification_opened`, `offer_code_opened`, `notification_settings_changed`, people property `offers_opt_in`
+- Send feedback: Settings > Support > "Send feedback" opens a form where you pick Bug, Idea or Other, write a message (10–2000 characters), and can attach a screenshot and an email for a reply. Everything is saved in Firestore `feedback` with app version, build, OS, device model, locale and premium status, `status: "new"`. Screenshots go to Storage `feedback/{id}.jpg`; if the upload fails the message is still sent
+- Mixpanel: `feedback_viewed`, `feedback_submitted`
+- Firestore and Storage rules for `feedback` in `firebase/` (create only, no read). Paste them into the console rules before release
 
 ### Changed
 - Daily reminders (12:00, 16:00, 20:00) are only scheduled for users who get past the hard paywall (trial, Premium, grandfathered or paywall off). Users stuck on the paywall no longer get them, and already scheduled ones are removed. Starting a trial schedules them right away; losing Premium removes them
 - Removed the unused "Your trial is still free" reminder
+- Photo library permission text now covers attaching screenshots
 
 ## [1.3.3]
 

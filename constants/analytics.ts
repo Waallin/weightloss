@@ -70,4 +70,6 @@ export const analyticsEvents = {
   notificationSettingsChanged: "notification_settings_changed",
   returnedAfterSignup: "returned_after_signup",
   accountDeleted: "account_deleted",
+  feedbackViewed: "feedback_viewed",
+  feedbackSubmitted: "feedback_submitted",
 } as const;
