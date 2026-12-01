@@ -1,3 +1,4 @@
+import type { GiftMonthSource } from "../../services/giftMonth";
 import type { PaywallPlacement } from "../../services/paywallGate";
 export type RecipeDetailLine = {
   id?: string;
@@ -42,6 +43,7 @@ export type RootStackParamList = {
   ProfileScreen: undefined;
   PreferencesScreen: undefined;
   FeedbackScreen: undefined;
+  GiftMonthScreen: { source?: GiftMonthSource } | undefined;
   LogWeightScreen: undefined;
   Auth: { autoStart?: boolean; mode?: "restore" } | undefined;
   ProfileDetails: undefined;

@@ -6,6 +6,7 @@ import AddDietScreen from "../main/diet/AddDietScreen";
 import ProfileScreen from "../main/settings/ProfileScreen";
 import PreferencesScreen from "../main/settings/PreferencesScreen";
 import FeedbackScreen from "../main/settings/FeedbackScreen";
+import GiftMonthScreen from "../main/settings/GiftMonthScreen";
 import LogWeightScreen from "../main/progress/LogWeightScreen";
 import ArticleScreen from "../main/home/ArticleScreen";
 import { RootStackParamList } from "./types";
@@ -117,6 +118,11 @@ export const MainStack: React.FC<MainStackProps> = ({
       <Stack.Screen
         name="FeedbackScreen"
         component={FeedbackScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="GiftMonthScreen"
+        component={GiftMonthScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen

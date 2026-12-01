@@ -20,7 +20,6 @@ import useTodayDietStore from "../../../stores/useTodayDietStore";
 import useTodayProgressStore from "../../../stores/useTodayProgressStore";
 import { deleteUser } from "../../../services/firebase";
 import GoBackHeaderComponent from "../../../components/GoBackHeaderComponent";
-import { shareGiftMonth } from "../../../services/giftMonth";
 
 const SettingsScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -65,7 +64,7 @@ const SettingsScreen = () => {
         title="Give a free month 🎁"
         description="Share Kudoo with a friend"
         icon="gift-outline"
-        onPress={() => shareGiftMonth("settings")}
+        onPress={() => navigation.navigate("GiftMonthScreen", { source: "settings" })}
         last
       />
     </SettingsSection>
