@@ -12,7 +12,7 @@ Läses av Claude när data hämtas från Mixpanel. Håll den i synk med `constan
 `flow_version` finns på varje event (se `FLOW_VERSION` i `services/tracking.ts`). Ändra den vid varje stor omgörning av onboarding/guide. Nuvarande: `onb_v5_scan_first` (scan, paywall, sedan hela profilen). Före: `onb_v4_hard_paywall` (6 profilsteg först).
 
 ## Super properties (på varje event)
-`platform`, `app_version`, `flow_version`, `account_type` (`anonymous`|`apple`), `device_region`, `is_internal`, `signup_date`, `days_since_signup`.
+`platform`, `app_version`, `flow_version`, `account_type` (`anonymous`|`apple`), `account_key` (`email` = gammalt konto med e-post som id, `uid`), `account_owner` (`uid`, `claimed` = gammalt konto med `ownerUid`, `missing`), `device_region`, `is_internal`, `signup_date`, `days_since_signup`.
 
 ## Tratten
 **`onb_v5_scan_first` (nuvarande):** `app_installed` -> `onboarding_viewed` -> `onboarding_slide_viewed` (slide 1-4) -> `onboarding_completed` -> `user_registered` (konto skapas direkt efter introduktionen, ingen `start_tapped`/`plan_ready_viewed`) -> `first_day_guide_viewed` -> `health_permission_prompted` -> `steps_ring_viewed` -> `scan_started` (ev. `scan_sample_used`) -> `first_meal_logged` -> `day1_dashboard_viewed` -> `day1_dashboard_cta_tapped` -> `acquisition_source_answered` (före paywallen, alla svarar) -> `paywall_viewed` (om hård paywall är på) -> `paywall_purchase_succeeded` -> `profile_details_step_viewed` (step_index 1-5, `phase`=`post_paywall`) -> `profile_details_completed` -> `plan_ready_viewed` -> `home_viewed`.
@@ -53,6 +53,7 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `notification_settings_changed` | Växeln Tips & offers i Preferences | `setting` (`tips_and_offers`), `enabled` |
 | `returned_after_signup` | Första återkomst | `days_since_signup` |
 | `account_linked` | Apple kopplat | - |
+| `account_owner_claimed` | Kontot fick `ownerUid` (gamla e-postkonton vid appstart eller Apple-återställning, inför stängda Firestore-regler) | `account_key`, `had_owner`, `sign_in_provider` |
 | `account_deleted` | Konto raderat | - |
 | `feedback_viewed` | Feedback-skärmen öppnas (Inställningar > Send feedback) | - |
 | `feedback_submitted` | Feedback sparad i Firestore `feedback` | `type` (`bug`/`idea`/`other`), `has_screenshot`, `screenshot_failed`, `has_email`, `message_length`, `is_premium`. Själva texten skickas inte |

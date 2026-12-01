@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Firestore and Storage rules for `feedback` in `firebase/` (create only, no read). Paste them into the console rules before release
 
 ### Changed
+- Accounts get an owner before the Firestore rules are closed: at startup the app makes sure there is a Firebase session (anonymous if missing) and writes `ownerUid` on accounts whose id is not the uid (old e-mail accounts, Apple-restored accounts). New accounts get `ownerUid` from the start. Mixpanel: `account_owner_claimed`, super properties `account_key` and `account_owner`
+- Firestore and Storage rules live in `firebase/` (`firestore.rules`, `storage.rules`) with emulator tests (`npm run test:rules`). Not deployed yet
 - Daily reminders (12:00, 16:00, 20:00) are only scheduled for users who get past the hard paywall (trial, Premium, grandfathered or paywall off). Users stuck on the paywall no longer get them, and already scheduled ones are removed. Starting a trial schedules them right away; losing Premium removes them
 - Removed the unused "Your trial is still free" reminder
 - Photo library permission text now covers attaching screenshots

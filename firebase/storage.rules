@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Kudoo – Storage-regler.
+// Katalogbilder (food/, recipes/) läses av inloggade och är skrivskyddade för klienter
+// (laddas bara upp i konsolen).
+// Feedback-skärmdumpar (PR #14) kan bara laddas upp. Allt annat är stängt.
+// Rollback: firebase/rollback/
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isImageUnder(maxBytes) {
+      return request.resource.size < maxBytes
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /food/{path=**} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /recipes/{path=**} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Bara nya filer: resource == null betyder att filen inte finns än.
+    match /feedback/{fileName} {
+      allow read: if false;
+      allow write: if resource == null
+        && request.resource != null
+        && isImageUnder(5 * 1024 * 1024);
+    }
+  }
+}
