@@ -6,8 +6,6 @@ import { trackMixpanelEvent } from "./mixpanel";
 /** Var användaren kom in till gåvovyn. */
 export type GiftMonthSource = "settings";
 
-export const GIFT_MONTH_CODE = "KUDOOFRIEND";
-
 const buildMessage = () =>
   `I've been using Kudoo to lose weight without counting calories – here's a free month on me 🎁 ${externalLinks.giftMonthRedeem}`;
 

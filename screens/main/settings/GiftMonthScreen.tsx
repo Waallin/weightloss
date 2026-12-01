@@ -2,7 +2,6 @@ import { Image, ScrollView, Text, View, useWindowDimensions } from "react-native
 import React, { useEffect, useState } from "react";
 import { MotiView } from "moti";
 import { ReduceMotion } from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import * as Haptics from "expo-haptics";
 import { RouteProp, useRoute } from "@react-navigation/native";
@@ -10,9 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GoBackHeaderComponent from "../../../components/GoBackHeaderComponent";
 import PrimaryButtonComponent from "../../../components/PrimaryButtonComponent";
 import SettingsSection, {
-  SETTINGS_CARD_RADIUS,
   SETTINGS_ICON_SIZE,
-  settingsCardShadow,
   settingsRowStyle,
 } from "./components/SettingsSection";
 import { globalStyles } from "../../../constants/globalStyles";
@@ -21,7 +18,7 @@ import { colors } from "../../../constants/colors";
 import { typography } from "../../../constants/texts";
 import { analyticsEvents } from "../../../constants/analytics";
 import { trackMixpanelEvent } from "../../../services/mixpanel";
-import { GIFT_MONTH_CODE, shareGiftMonth } from "../../../services/giftMonth";
+import { shareGiftMonth } from "../../../services/giftMonth";
 import { RootStackParamList } from "../../navigation/types";
 
 type MaterialIconName = React.ComponentProps<
@@ -45,8 +42,6 @@ const STEPS: { icon: MaterialIconName; title: string; description: string }[] = 
     description: "Then the yearly plan, cancel anytime",
   },
 ];
-
-const NOTCH_SIZE = 22;
 
 const fadeIn = (delay: number) => ({
   from: { opacity: 0, translateY: 10 },
@@ -115,79 +110,6 @@ const GiftMonthScreen = () => {
     </MotiView>
   );
 
-  const renderTicket = () => (
-    <MotiView {...fadeIn(120)}>
-      <LinearGradient
-        colors={[colors.ui.dietHeroGradientStart, colors.ui.dietHeroGradientEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          borderRadius: SETTINGS_CARD_RADIUS,
-          paddingVertical: spacing.lg,
-          paddingHorizontal: spacing.lg,
-          alignItems: "center",
-          gap: 6,
-          overflow: "hidden",
-          ...settingsCardShadow,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            backgroundColor: "rgba(255,255,255,0.22)",
-            paddingHorizontal: 12,
-            paddingVertical: 5,
-            borderRadius: 999,
-          }}
-        >
-          <MaterialCommunityIcons name="gift" size={15} color={colors.ui.white} />
-          <Text
-            style={{
-              ...typography.captionSemiBold,
-              fontSize: 12,
-              letterSpacing: 0.8,
-              color: colors.ui.white,
-            }}
-          >
-            1 MONTH FREE
-          </Text>
-        </View>
-        <Text
-          style={{
-            ...typography.screenTitle,
-            fontSize: 30,
-            letterSpacing: 2,
-            color: colors.ui.white,
-            marginTop: 4,
-          }}
-        >
-          {GIFT_MONTH_CODE}
-        </Text>
-        <Text style={{ ...typography.bodyMedium, color: colors.ui.progressCompleteTextMuted }}>
-          Kudoo Premium · yearly plan
-        </Text>
-        {/* Biljett-hack: urklippta halvcirklar på sidorna */}
-        {(["left", "right"] as const).map((side) => (
-          <View
-            key={side}
-            style={{
-              position: "absolute",
-              top: "50%",
-              [side]: -NOTCH_SIZE / 2,
-              marginTop: -NOTCH_SIZE / 2,
-              width: NOTCH_SIZE,
-              height: NOTCH_SIZE,
-              borderRadius: NOTCH_SIZE / 2,
-              backgroundColor: colors.ui.background,
-            }}
-          />
-        ))}
-      </LinearGradient>
-    </MotiView>
-  );
-
   const renderSteps = () => (
     <SettingsSection label="How it works" delay={220}>
       {STEPS.map((step, index) => (
@@ -230,7 +152,6 @@ const GiftMonthScreen = () => {
       >
         <GoBackHeaderComponent title="Gift a month" />
         {renderHero()}
-        {renderTicket()}
         {renderSteps()}
         <Text
           style={{
