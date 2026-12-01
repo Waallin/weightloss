@@ -20,6 +20,9 @@ import { customerHasPremium, PREMIUM_ENTITLEMENT } from "../../services/revenuec
 import { resetToMain, resetToProfileRest } from "../../services/paywallNavigation";
 import usePremiumStore from "../../stores/usePremiumStore";
 import useUserStore from "../../stores/useUserStore";
+import useTodayDietStore from "../../stores/useTodayDietStore";
+import { schedulePaywallNudgesOnce } from "../../services/notifications";
+import { pickFirstMeal } from "../../services/paywallNudges";
 import type { RootStackParamList } from "../navigation/types";
 
 // Hård paywall byggd i RevenueCat (paywallen "Kudoo Premium v1", kopplad till offeringen "default").
@@ -73,6 +76,12 @@ const PaywallScreen: React.FC = () => {
     });
     void logMetaEvent("ViewContent", { content_type: "paywall", variant: PAYWALL_VARIANT });
     void logTikTokCheckoutOnce();
+    // Påminnelse dag 1 och erbjudande dag 4 om användaren inte köper nu. Tas bort vid köp (App.tsx).
+    if (!usePremiumStore.getState().isPremium) {
+      schedulePaywallNudgesOnce(pickFirstMeal(useTodayDietStore.getState().todayDiet)).catch(
+        (error) => console.log("Could not schedule paywall nudges:", error),
+      );
+    }
   }, [loadState, offering, placement]);
 
   const goIn = useCallback(() => {

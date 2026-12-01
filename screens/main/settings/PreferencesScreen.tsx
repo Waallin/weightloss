@@ -1,5 +1,6 @@
 import { ScrollView, Text, View } from "react-native";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { getOffersEnabled, setOffersEnabled } from "../../../services/notifications";
 import SwitchItem from "./components/SwitchItem";
 import SettingsSection, {
   SETTINGS_ICON_SIZE,
@@ -16,6 +17,18 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
 const PreferencesScreen = () => {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [offersEnabled, setOffersEnabledState] = useState(true);
+
+  useEffect(() => {
+    getOffersEnabled().then(setOffersEnabledState);
+  }, []);
+
+  const handleOffersChange = (enabled: boolean) => {
+    setOffersEnabledState(enabled);
+    setOffersEnabled(enabled).catch((error) =>
+      console.log("Could not save offers setting:", error)
+    );
+  };
   const { heightUnit, weightUnit, setHeightUnit, setWeightUnit } =
     useUnitsStore();
 
@@ -82,6 +95,13 @@ const PreferencesScreen = () => {
           icon="bell"
           value={notificationsEnabled}
           onValueChange={setNotificationsEnabled}
+        />
+        <SwitchItem
+          title="Tips & offers"
+          description="Special offers from Kudoo, like a free month"
+          icon="gift-outline"
+          value={offersEnabled}
+          onValueChange={handleOffersChange}
         />
         {renderUnitRow({
           title: "Height",
