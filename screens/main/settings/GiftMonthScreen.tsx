@@ -109,8 +109,8 @@ const GiftMonthScreen = () => {
           paddingHorizontal: spacing.md,
         }}
       >
-        Know someone who'd love to lose weight without counting calories? Their
-        first month of Kudoo Premium is on you.
+        Losing weight is more fun with someone you care about. Bring them along,
+        their first month of Kudoo Premium is on you.
       </Text>
     </MotiView>
   );
