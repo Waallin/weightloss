@@ -65,13 +65,18 @@ const FriendSheet = ({
 
   return (
     <Modal visible={!!friend} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: "rgba(46,42,79,0.35)" }} onPress={onClose} />
+      <Pressable style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.72)" }} onPress={onClose} />
       {friend ? (
         <View
           style={{
             backgroundColor: colors.ui.white,
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
+            shadowColor: colors.goals.dark,
+            shadowOffset: { width: 0, height: -6 },
+            shadowOpacity: 0.12,
+            shadowRadius: 24,
+            elevation: 12,
             paddingHorizontal: spacing.lg,
             paddingTop: spacing.md,
             paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.sm,
