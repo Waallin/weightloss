@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Daily reminders (12:00, 16:00, 20:00) are only scheduled for users who get past the hard paywall (trial, Premium, grandfathered or paywall off). Users stuck on the paywall no longer get them, and already scheduled ones are removed. Starting a trial schedules them right away; losing Premium removes them
+- Removed the unused "Your trial is still free" reminder
+
 ## [1.3.3]
 
 ### Added

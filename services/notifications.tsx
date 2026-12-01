@@ -1,28 +1,7 @@
 import { trackMixpanelEvent, setMixpanelPeopleProperties } from "./mixpanel";
 import { analyticsEvents } from "../constants/analytics";
 import * as Notifications from "expo-notifications";
-const ACTIVE_NOTIFICATION_DAYS = 3;
-
-const dailyNotifications = [
-  {
-    hour: 12,
-    minute: 0,
-    title: "Lunch time? 📸",
-    body: 'Snap your meal and see how it fits your daily points.',
-  },
-  {
-    hour: 16,
-    minute: 0,
-    title: "A little walk? 🚶",
-    body: "Every step counts. You're getting closer to your 5,000-step goal.",
-  },
-  {
-    hour: 20,
-    minute: 0,
-    title: "How did today go? ✨",
-    body: 'Check your two goals and see how your day is shaping up.',
-  }
-]
+import { DAILY_NOTIFICATION_GROUP, planDailyNotifications } from "./dailyNotifications";
 
 export const requestNotificationPermission = async () => {
   const { status } = await Notifications.requestPermissionsAsync();
@@ -62,52 +41,39 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function scheduleActiveUserNotifications() {
+// Tar alltid bort de schemalagda dagliga påminnelserna och lägger in nya bara om allowed
+// (användaren är släppt förbi paywall-spärren) och notiser är tillåtna.
+// Körs i tur och ordning så att två anrop nära varandra inte schemalägger dubbelt.
+let scheduleQueue: Promise<void> = Promise.resolve();
+export function scheduleActiveUserNotifications({ allowed }: { allowed: boolean }) {
+  const run = scheduleQueue.then(() => rescheduleDailyNotifications(allowed));
+  scheduleQueue = run.catch(() => {});
+  return run;
+}
 
-  const now = new Date();
-
- // Cancel all old active-window notifications
- const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-
+async function rescheduleDailyNotifications(allowed: boolean) {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   for (const notification of scheduled) {
-    if (notification.content.data?.group === "daily_notifications") {
+    if (notification.content.data?.group === DAILY_NOTIFICATION_GROUP) {
       await Notifications.cancelScheduledNotificationAsync(notification.identifier);
     }
   }
+  if (!allowed) return;
 
-  for (let day = 0; day < ACTIVE_NOTIFICATION_DAYS; day++) {
+  const { granted } = await Notifications.getPermissionsAsync();
+  if (!granted) return;
 
-    for (const item of dailyNotifications) {
-      const triggerDate = new Date(now);
-      triggerDate.setDate(now.getDate() + day);
-      triggerDate.setHours(item.hour, item.minute, 0, 0);
-
-      if (triggerDate <= now) continue;
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: item.title,
-          body: item.body,
-          data: { group: "daily_notifications" },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: triggerDate,
-        },
-      });
-    }
+  for (const item of planDailyNotifications(new Date(), true)) {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: item.title,
+        body: item.body,
+        data: { group: DAILY_NOTIFICATION_GROUP },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: item.date,
+      },
+    });
   }
 }
-
-export const handleReminderNotification = async () => {
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "Your trial is still free",
-      body: "Try Kudoo today and see how simple staying on track can feel.",
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: 24 * 60 * 60,
-      repeats: false,
-    },
-  });
-};
