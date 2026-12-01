@@ -52,8 +52,8 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `account_deleted` | Konto raderat | - |
 | `feedback_viewed` | Feedback-skärmen öppnas (Inställningar > Send feedback) | - |
 | `feedback_submitted` | Feedback sparad i Firestore `feedback` | `type` (`bug`/`idea`/`other`), `has_screenshot`, `screenshot_failed`, `has_email`, `message_length`, `is_premium`. Själva texten skickas inte |
-| `gift_month_viewed` | Gåvovyn öppnas (Inställningar > Give a free month 🎁) | `source` (`settings`) |
-| `gift_month_shared` | "Share the gift 🎁" i gåvovyn tryckt och delningsmenyn stängd | `source` (`settings`), `completed` (true om något valdes i delningsmenyn, false om den avbröts), `activity_type` (t.ex. `com.apple.UIKit.activity.Message`, saknas om avbruten) |
+| `gift_month_viewed` | Gåvovyn öppnas (Inställningar > Give a free month 🎁, eller tryck på gåvonotisen) | `source` (`settings`/`notification`) |
+| `gift_month_shared` | "Share the gift 🎁" i gåvovyn tryckt och delningsmenyn stängd | `source` (`settings`/`notification`), `completed` (true om något valdes i delningsmenyn, false om den avbröts), `activity_type` (t.ex. `com.apple.UIKit.activity.Message`, saknas om avbruten) |
 
 `diet_scan_added`, `diet_manual_added`, `diet_food_added`, `diet_recipe_added` skickas fortfarande parallellt med `meal_logged` under en övergångsperiod. Ta bort dem när jämförelsen bakåt inte behövs längre.
 

@@ -15,6 +15,7 @@ import {
   type PaywallPlan,
 } from "./paywallProductAnalytics";
 import { handleReminderNotification } from "../../services/notifications";
+import { planGiftMonthNotificationAfterTrialStart } from "../../services/giftMonth";
 import { logTikTokEvent, logTikTokPurchase } from "../../services/tiktoksdk";
 import { TikTokEventName } from "react-native-tiktok-business-sdk";
 function resetToApp(navigation: NavigationProp<ParamListBase>) {
@@ -118,6 +119,7 @@ export function usePaywallPurchaseFlow({
           await logMetaEvent("Subscribe", definedProps);
           if (result.isTrial) {
             await logTikTokEvent(TikTokEventName.START_TRIAL, undefined, definedProps);
+            void planGiftMonthNotificationAfterTrialStart();
           } else {
             await logTikTokPurchase({
               value: productProps.price,

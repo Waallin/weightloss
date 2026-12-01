@@ -30,6 +30,11 @@ import { identifyMixpanel, initializeMixpanel, trackMixpanelEvent } from "./serv
 import { analyticsEvents } from "./constants/analytics";
 import useUnitsStore from "./stores/useUnitsStore";
 import { scheduleActiveUserNotifications } from "./services/notifications";
+import * as Notifications from "expo-notifications";
+import {
+  GIFT_MONTH_NOTIFICATION_TARGET,
+  scheduleGiftMonthNotificationIfDue,
+} from "./services/giftMonth";
 import { initializeMetaTracking } from "./services/metasdk";
 import { initializeTikTokTracking } from "./services/tiktoksdk";
 import { initRevenueCat, subscribeToPremium } from "./services/revenuecat";
@@ -99,6 +104,7 @@ function AppContent() {
   // "loading" tills checkInUser vet om det finns ett konto. Annars visas onboardingen
   // en kort stund för inloggade användare, och hinner de trycka Start skapas ett nytt konto.
   const [authState, setAuthState] = useState("loading");
+  const [navReady, setNavReady] = useState(false);
   const { visibleConfetti, confettiNonce, setVisibleConfetti } =
     useConfettiStore();
   const [showSplash, setShowSplash] = useState(true);
@@ -149,6 +155,7 @@ function AppContent() {
     await identifyUser();
     const trackMixpanelInstall = await handleTrackMixpanelInstall();
     const scheduledNotifications = await scheduleActiveUserNotifications();
+    await scheduleGiftMonthNotificationIfDue();
     await hydrateUnits();
   };
 
@@ -197,6 +204,24 @@ function AppContent() {
       cancelled = true;
     };
   }, [authState, config, user, isPremium, premiumLoaded]);
+
+  // Tryck på gåvonotisen öppnar gåvovyn, både från stängd och öppen app.
+  // Väntar tills navigationen finns och paywall-spärren är klar; den som
+  // hålls kvar på paywallen skickas inte förbi den.
+  const lastNotificationResponse = Notifications.useLastNotificationResponse();
+  const handledNotificationId = useRef<string | null>(null);
+  useEffect(() => {
+    const request = lastNotificationResponse?.notification.request;
+    if (!request || request.content.data?.target !== GIFT_MONTH_NOTIFICATION_TARGET) return;
+    if (handledNotificationId.current === request.identifier) return;
+    if (authState !== "loggedIn" || !navReady) return;
+    const gate = getPaywallGate({ config, user, isPremium, premiumLoaded });
+    if (gate === "unknown") return;
+    handledNotificationId.current = request.identifier;
+    Notifications.clearLastNotificationResponse();
+    if (gate === "paywall" || navigationRef.getCurrentRoute()?.name === "Paywall") return;
+    navigationRef.navigate("GiftMonthScreen", { source: "notification" });
+  }, [lastNotificationResponse, authState, navReady, config, user, isPremium, premiumLoaded]);
 
   const handleSyncToday = useCallback(async () => {
     if (!user?.email) return;
@@ -369,7 +394,7 @@ function AppContent() {
         {authState === "underageBlocked" ? (
           <UnderageBlockedScreen />
         ) : (
-          <NavigationContainer ref={navigationRef}>
+          <NavigationContainer ref={navigationRef} onReady={() => setNavReady(true)}>
             {authState === "loggedIn" && (
               <MainStack
                 initialRouteName={
