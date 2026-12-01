@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Give a free month 🎁: Settings > Share Kudoo opens the iOS share sheet with a message and the Apple offer code link `KUDOOFRIEND` (1 free month on the yearly plan for new subscribers). Mixpanel: `gift_month_shared`
 - Send feedback: Settings > Support > "Send feedback" opens a form where you pick Bug, Idea or Other, write a message (10–2000 characters), and can attach a screenshot and an email for a reply. Everything is saved in Firestore `feedback` with app version, build, OS, device model, locale and premium status, `status: "new"`. Screenshots go to Storage `feedback/{id}.jpg`; if the upload fails the message is still sent
 - Mixpanel: `feedback_viewed`, `feedback_submitted`
 - Firestore and Storage rules for `feedback` in `firebase/` (create only, no read). Paste them into the console rules before release

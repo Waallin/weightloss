@@ -68,4 +68,5 @@ export const analyticsEvents = {
   accountDeleted: "account_deleted",
   feedbackViewed: "feedback_viewed",
   feedbackSubmitted: "feedback_submitted",
+  giftMonthShared: "gift_month_shared",
 } as const;
