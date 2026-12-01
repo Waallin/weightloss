@@ -239,7 +239,7 @@ const FriendsRow = () => {
           >
             <Ionicons name="gift" size={18} color={colors.goals.eat} />
             <Text style={{ flex: 1, ...typography.bodyMedium, fontSize: 14, lineHeight: 19, color: colors.goals.eatSoftText }}>
-              New to Kudoo? <Text style={{ fontFamily: typography.bodySemiBold.fontFamily }}>Their first month is free</Text>
+              <Text style={{ fontFamily: typography.bodySemiBold.fontFamily }}>Give your friend one month free</Text>
             </Text>
           </View>
         ) : null}
