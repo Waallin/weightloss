@@ -95,7 +95,8 @@ export const getFormattedDate = (date: Date): string => {
   return `${dayString}, ${dayNumber} ${monthName}`;
 };
 
-export const getDateKey = () => {
-  const today = new Date();
-  return today.toISOString().split("T")[0];
-};
+/**
+ * Dagens datum som YYYY-MM-DD i enhetens lokala tid. Nyckel för `users/{id}/days/{dateKey}`.
+ * (Före 1.3.4 var det UTC-datumet, vilket gav fel dag på kvällen i USA och efter midnatt i Europa.)
+ */
+export const getDateKey = () => formatLocalYmd(new Date());

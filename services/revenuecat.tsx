@@ -159,3 +159,12 @@ export async function getRevenueCatCustomerInfo() {
   const customerInfo = await Purchases.getCustomerInfo();
   return customerInfo;
 }
+/** Egna attribut på kunden i RevenueCat (t.ex. has_friend), för att kunna jämföra grupper. */
+export async function setRevenueCatAttributes(attributes: Record<string, string | null>) {
+  if (!revenueCatConfigured) return;
+  try {
+    await Purchases.setAttributes(attributes);
+  } catch (e: any) {
+    console.log("RevenueCat setAttributes error:", e);
+  }
+}

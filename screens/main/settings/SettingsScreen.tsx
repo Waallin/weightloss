@@ -20,6 +20,8 @@ import useTodayDietStore from "../../../stores/useTodayDietStore";
 import useTodayProgressStore from "../../../stores/useTodayProgressStore";
 import { deleteUser } from "../../../services/firebase";
 import GoBackHeaderComponent from "../../../components/GoBackHeaderComponent";
+import { deleteFriendData } from "../../../services/friends";
+import useFriendsStore from "../../../stores/useFriendsStore";
 
 const SettingsScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -37,6 +39,9 @@ const SettingsScreen = () => {
       {
         text: "Delete", style: "destructive", onPress: async () => {
 
+          // Vänkod, vänprofil och vänskaper först, medan Firebase-sessionen finns kvar
+          await deleteFriendData();
+          useFriendsStore.getState().reset();
           const deleted = await deleteUser(user?.email as string);
           if (!deleted) {
             Alert.alert("Couldn't delete account", "Check your connection and try again.");
@@ -57,6 +62,18 @@ const SettingsScreen = () => {
     navigation.navigate("PreferencesScreen");
     console.log("Preferences");
   };
+
+  const renderFriends = () => (
+    <SettingsSection label="Friends" delay={60}>
+      <SettingsItem
+        title="Friends"
+        description="Your friend code and friends' streaks"
+        icon="account-multiple-outline"
+        onPress={() => navigation.navigate("FriendsScreen", { source: "settings" })}
+        last
+      />
+    </SettingsSection>
+  );
 
   const renderProfileSettings = () => (
     <SettingsSection label="Preferences" delay={100}>
@@ -110,6 +127,7 @@ const SettingsScreen = () => {
       }}
     >
       <GoBackHeaderComponent title="Settings" />
+      {renderFriends()}
       {renderProfileSettings()}
       {renderAccountSettings()}
       {renderVersion()}

@@ -26,6 +26,8 @@ import { trackMixpanelEvent } from "../../../services/mixpanel";
 import { analyticsEvents } from "../../../constants/analytics";
 import { trackStepsFirstDetected } from "../../../services/tracking";
 import SaveProgressCard from "./components/SaveProgressCard";
+import FriendsRow from "./components/FriendsRow";
+import { useFriendsSync } from "../../../hooks/useFriendsSync";
 import GoalRing from "../../../components/GoalRing";
 import ConnectHealthSheet from "../../../components/ConnectHealthSheet";
 import useHealthConnected from "../../../hooks/useHealthConnected";
@@ -58,6 +60,7 @@ const HomeScreen = () => {
   const { connected: healthConnected, markRequested } = useHealthConnected(todaySteps);
   const [connectVisible, setConnectVisible] = useState(false);
   const [days, setDays] = useState<DayDoc[]>([]);
+  const [daysLoaded, setDaysLoaded] = useState(false);
   const rewardShownRef = useRef(false);
 
   useEffect(() => {
@@ -110,7 +113,10 @@ const HomeScreen = () => {
   useFocusEffect(
     useCallback(() => {
       if (!user?.email) return;
-      getDays(user.email as string).then((result) => setDays(result as DayDoc[]));
+      getDays(user.email as string).then((result) => {
+        setDays(result as DayDoc[]);
+        setDaysLoaded(true);
+      });
     }, [user?.email]),
   );
 
@@ -125,6 +131,15 @@ const HomeScreen = () => {
   const walkMin = Math.max(Math.ceil(stepsRem / 100), 1);
 
   const journey = useMemo(() => getJourneyPosition(user?.createdAt), [user?.createdAt]);
+
+  // Vänlistan och den egna streaken som vänner ser
+  useFriendsSync({
+    days,
+    daysLoaded,
+    today: todayProgress,
+    loggedToday: mealsCount > 0,
+    daysSinceSignup: (journey.weekNumber - 1) * 7 + journey.dayInWeek - 1,
+  });
   const week = useMemo(() => buildWeek(user?.createdAt, days), [user?.createdAt, days]);
   const bothCount = week.filter((d) => d.hasData && d.both).length;
 
@@ -568,6 +583,7 @@ const HomeScreen = () => {
       >
         {renderHeader()}
         {renderGoals()}
+        <FriendsRow />
         <SaveProgressCard eligible={mealsCount > 0 || days.length > 1} />
         {renderNextUp()}
         {renderMeals()}

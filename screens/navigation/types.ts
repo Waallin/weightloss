@@ -1,4 +1,5 @@
 import type { PaywallPlacement } from "../../services/paywallGate";
+import type { FriendShareSource } from "../../services/friendShare";
 export type RecipeDetailLine = {
   id?: string;
   text: string;
@@ -38,6 +39,7 @@ export type RootStackParamList = {
   AddDietScreen: undefined;
   ManualFoodScreen: { fromFirstDayGuide?: boolean } | undefined;
   SettingsScreen: undefined;
+  FriendsScreen: { action?: "invite" | "code"; source?: FriendShareSource } | undefined;
   MoveGoalReward: { steps: number };
   ProfileScreen: undefined;
   PreferencesScreen: undefined;

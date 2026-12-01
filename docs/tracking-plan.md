@@ -12,7 +12,7 @@ Läses av Claude när data hämtas från Mixpanel. Håll den i synk med `constan
 `flow_version` finns på varje event (se `FLOW_VERSION` i `services/tracking.ts`). Ändra den vid varje stor omgörning av onboarding/guide. Nuvarande: `onb_v5_scan_first` (scan, paywall, sedan hela profilen). Före: `onb_v4_hard_paywall` (6 profilsteg först).
 
 ## Super properties (på varje event)
-`platform`, `app_version`, `flow_version`, `account_type` (`anonymous`|`apple`), `account_key` (`email` = gammalt konto med e-post som id, `uid`), `account_owner` (`uid`, `claimed` = gammalt konto med `ownerUid`, `missing`), `device_region`, `is_internal`, `signup_date`, `days_since_signup`.
+`platform`, `app_version`, `flow_version`, `account_type` (`anonymous`|`apple`), `account_key` (`email` = gammalt konto med e-post som id, `uid`), `account_owner` (`uid`, `claimed` = gammalt konto med `ownerUid`, `missing`), `has_friend`, `device_region`, `is_internal`, `signup_date`, `days_since_signup`.
 
 ## Tratten
 **`onb_v5_scan_first` (nuvarande):** `app_installed` -> `onboarding_viewed` -> `onboarding_slide_viewed` (slide 1-4) -> `onboarding_completed` -> `user_registered` (konto skapas direkt efter introduktionen, ingen `start_tapped`/`plan_ready_viewed`) -> `first_day_guide_viewed` -> `health_permission_prompted` -> `steps_ring_viewed` -> `scan_started` (ev. `scan_sample_used`) -> `first_meal_logged` -> `day1_dashboard_viewed` -> `day1_dashboard_cta_tapped` -> `acquisition_source_answered` (före paywallen, alla svarar) -> `paywall_viewed` (om hård paywall är på) -> `paywall_purchase_succeeded` -> `profile_details_step_viewed` (step_index 1-5, `phase`=`post_paywall`) -> `profile_details_completed` -> `plan_ready_viewed` -> `home_viewed`.
@@ -53,13 +53,18 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `notification_settings_changed` | Växeln Tips & offers i Preferences | `setting` (`tips_and_offers`), `enabled` |
 | `returned_after_signup` | Första återkomst | `days_since_signup` |
 | `account_linked` | Apple kopplat | - |
+| `friend_code_shared` | Delningsmenyn för vänkoden stängs (Bjud in på hemskärmen, Share my code) | `source` (`home_empty`/`home_row`/`friends_screen`/`settings`), `completed` (något valdes i menyn), `activity_type` |
+| `friend_request_sent` | Vänförfrågan skickad med kod | `source`, `friends_count` |
+| `friend_added` | Ny vän (en gång per vänskap och enhet) | `role` (`accepter` = tryckte Accept, `requester` = den andra accepterade), `friends_count`, `days_since_signup` |
+| `friends_row_tapped` | Tryck i vänraden/vänkortet på hemskärmen | `target` (`friend`/`invite`/`see_all`/`have_code`/`request`), `friends_count` |
+| `friend_removed` | Vän borttagen i vänkortet | `friends_count` (efter), `friendship_days` |
 | `account_owner_claimed` | Kontot fick `ownerUid` (gamla e-postkonton vid appstart eller Apple-återställning, inför stängda Firestore-regler) | `account_key`, `had_owner`, `sign_in_provider` |
 | `account_deleted` | Konto raderat | - |
 
 `diet_scan_added`, `diet_manual_added`, `diet_food_added`, `diet_recipe_added` skickas fortfarande parallellt med `meal_logged` under en övergångsperiod. Ta bort dem när jämförelsen bakåt inte behövs längre.
 
 ## People properties
-`age_group`, `gender`, `goal_type`, `weight_goal_band`, `account_type`, `steps_connected`, `notifications_enabled`, `meals_logged_total`, `first_meal_at`, `first_meal_method`, `email` (efter Apple-koppling). Ingen exakt vikt, längd eller målvikt.
+`age_group`, `gender`, `goal_type`, `weight_goal_band`, `account_type`, `steps_connected`, `notifications_enabled`, `meals_logged_total`, `first_meal_at`, `first_meal_method`, `email` (efter Apple-koppling). `friends_count`, `has_friend`, `first_friend_at` (vänner). Ingen exakt vikt, längd eller målvikt.
 
 ## TikTok / Meta
 Alla milstolpar går genom `trackMilestone` i `services/tracking.ts`.
@@ -80,3 +85,9 @@ Styrs av Firestore `config/app`. Utan fälten är appen gratis.
 - Premium = entitlement `Kudoo Premium`. Ej Apple-/iOS-klienter räknas som premium så grinden aldrig gäller.
 - Events: `paywall_viewed`, `paywall_cta_tapped`, `paywall_purchase_succeeded`/`_cancelled`/`_failed`, `paywall_restore_tapped`. Egenskaper: `placement`, `variant` (`rc_v1`).
 - Grindlogik: `services/paywallGate.ts`, test: `npm test`.
+
+## Vänner: med vän mot utan
+- **Grupper:** konton skapade efter vänreleasen. *Med vän* = `friend_added` inom 7 dagar från start. *Utan vän* = övriga som fortfarande var aktiva dag 7.
+- **Behålls dag 30:** `app_opened` med `days_since_signup` 28–35. **Köper:** provperiod → betald i RevenueCat (kundattribut `has_friend`), plus `paywall_purchase_succeeded`.
+- Jämför också inom samma aktivitetsnivå första veckan (loggade dagar 1–2 / 3–5 / 6–7): engagerade lägger oftare till vänner.
+- Många vänner men få `friends_row_tapped` → bygg peppningar först (beslut 1/12/2026).

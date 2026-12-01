@@ -20,6 +20,7 @@ import FirstDayDashboardScreen from "../main/home/FirstDayDashboardScreen";
 import SettingsScreen from "../main/settings/SettingsScreen";
 import MoveGoalRewardScreen from "../main/home/MoveGoalRewardScreen";
 import ProfileDetailsScreen from "../auth/ProfileDetailsScreen";
+import FriendsScreen from "../main/friends/FriendsScreen";
 
 const Stack = createStackNavigator<RootStackParamList>();
 
@@ -96,6 +97,11 @@ export const MainStack: React.FC<MainStackProps> = ({
       <Stack.Screen
         name="SettingsScreen"
         component={SettingsScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="FriendsScreen"
+        component={FriendsScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen

@@ -1,4 +1,4 @@
-import { getDateKey, parseUserCreatedAt } from "./dateUtils";
+import { formatLocalYmd, getDateKey, parseUserCreatedAt } from "./dateUtils";
 
 export const STEP_GOAL = 5000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,9 +46,8 @@ export const stepsStatusFor = (steps: number) => {
 const startOfLocalDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-/** Matches `getDateKey()` (UTC date) for a local calendar day. */
-const dateKeyForLocalDay = (d: Date) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString().split("T")[0];
+/** Matches `getDateKey()` (local date) for a local calendar day. */
+const dateKeyForLocalDay = (d: Date) => formatLocalYmd(d);
 
 export type JourneyPosition = {
   /** 1–7 within the current block */
