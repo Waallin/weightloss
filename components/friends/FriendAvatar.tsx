@@ -4,7 +4,7 @@ import { colors } from "../../constants/colors";
 import { typography } from "../../constants/texts";
 import { initialOf } from "../../utils/friendCode";
 
-/** Initial på färgad cirkel, med ✅/⏳ i hörnet när `status` är satt. */
+/** Initial på färgad cirkel, med ✅ i hörnet när dagens stegmål är nått. */
 const FriendAvatar = ({
   name,
   color,
@@ -14,7 +14,7 @@ const FriendAvatar = ({
   name?: string | null;
   color?: string;
   size?: number;
-  status?: "logged" | "waiting";
+  status?: "done";
 }) => (
   <View style={{ width: size, height: size }}>
     <View
@@ -52,7 +52,7 @@ const FriendAvatar = ({
           justifyContent: "center",
         }}
       >
-        <Text style={{ fontSize: Math.round(size * 0.26) }}>{status === "logged" ? "✅" : "⏳"}</Text>
+        <Text style={{ fontSize: Math.round(size * 0.26) }}>✅</Text>
       </View>
     ) : null}
   </View>

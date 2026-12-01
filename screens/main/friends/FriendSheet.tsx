@@ -11,8 +11,8 @@ import { removeFriendship } from "../../../services/friends";
 import { trackMixpanelEvent } from "../../../services/mixpanel";
 import useToastStore from "../../../stores/useToastStore";
 import { toMillis } from "../../../utils/toMillis";
-import { JOINT_STREAK_MIN } from "../../../utils/streak";
-import { daysWord, jointLine, type FriendView } from "./friendView";
+import { JOINT_STREAK_MIN, STREAK_STEP_GOAL } from "../../../utils/streak";
+import { daysWord, formatSteps, jointLine, updatedLabel, type FriendView } from "./friendView";
 
 /** Vänkort: namn, streak, dagens status, gemensam streak och "Remove friend". */
 const FriendSheet = ({
@@ -83,29 +83,43 @@ const FriendSheet = ({
           </View>
 
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            <View style={{ flex: 1, backgroundColor: "#FFF4EC", borderRadius: 18, padding: spacing.md, alignItems: "center" }}>
-              <Text style={{ fontSize: 26 }}>🔥</Text>
-              <Text style={{ ...typography.headline, color: colors.text.primary, marginTop: 2 }}>
-                {friend.streak} {daysWord(friend.streak)}
-              </Text>
-              <Text style={{ ...typography.small, color: colors.goals.muted }}>in a row</Text>
-            </View>
             <View
               style={{
                 flex: 1,
-                backgroundColor: friend.loggedToday ? colors.goals.eatSoft : "#F2F2F4",
+                backgroundColor: friend.goalDone ? colors.goals.moveSoft : "#F2F2F4",
                 borderRadius: 18,
                 padding: spacing.md,
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontSize: 26 }}>{friend.loggedToday ? "✅" : "⏳"}</Text>
+              <Text style={{ fontSize: 26 }}>{friend.goalDone ? "✅" : "👟"}</Text>
               <Text style={{ ...typography.headline, color: colors.text.primary, marginTop: 2 }}>
-                {friend.loggedToday ? "Logged" : "Not yet"}
+                {friend.stepsConnected ? formatSteps(friend.stepsToday) : "—"}
               </Text>
-              <Text style={{ ...typography.small, color: colors.goals.muted }}>today</Text>
+              <Text style={{ ...typography.small, color: colors.goals.muted, textAlign: "center" }}>
+                {!friend.stepsConnected
+                  ? "No step tracking"
+                  : friend.goalDone
+                    ? "steps · goal reached"
+                    : `steps · ${formatSteps(Math.max(STREAK_STEP_GOAL - friend.stepsToday, 0))} to go`}
+              </Text>
+            </View>
+            <View style={{ flex: 1, backgroundColor: "#FFF4EC", borderRadius: 18, padding: spacing.md, alignItems: "center" }}>
+              <Text style={{ fontSize: 26 }}>🔥</Text>
+              <Text style={{ ...typography.headline, color: colors.text.primary, marginTop: 2 }}>
+                {friend.streak} {daysWord(friend.streak)}
+              </Text>
+              <Text style={{ ...typography.small, color: colors.goals.muted, textAlign: "center" }}>
+                in a row with 5,000+ steps
+              </Text>
             </View>
           </View>
+
+          {friend.updatedAtMs ? (
+            <Text style={{ ...typography.small, color: colors.goals.muted, textAlign: "center", marginTop: -spacing.xs }}>
+              {updatedLabel(friend.updatedAtMs)}
+            </Text>
+          ) : null}
 
           {friend.joint >= JOINT_STREAK_MIN ? (
             <Text style={{ ...typography.bodySemiBold, color: colors.text.primary, textAlign: "center" }}>
@@ -114,7 +128,7 @@ const FriendSheet = ({
           ) : null}
 
           <Text style={{ ...typography.small, color: colors.goals.muted, textAlign: "center" }}>
-            Friends only see each other's streak and whether you've logged today. Never weight, food or points.
+            Friends only see each other's steps and step streak. Never weight, food or points.
           </Text>
 
           <TouchableOpacity

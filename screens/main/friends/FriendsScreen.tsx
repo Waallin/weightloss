@@ -22,8 +22,8 @@ import FriendAvatar from "../../../components/friends/FriendAvatar";
 import { RootStackParamList } from "../../navigation/types";
 import useFriendsStore from "../../../stores/useFriendsStore";
 import useUserStore from "../../../stores/useUserStore";
-import useTodayProgressStore from "../../../stores/useTodayProgressStore";
-import useTodayDietStore from "../../../stores/useTodayDietStore";
+import { getDailySteps, useTodaySteps } from "../../../services/healthkit";
+import useHealthConnected from "../../../hooks/useHealthConnected";
 import useToastStore from "../../../stores/useToastStore";
 import {
   MAX_FRIENDS,
@@ -45,7 +45,7 @@ import { markFriendAddedTracked } from "../../../hooks/useFriendsSync";
 import { NAME_MAX, cleanName, normalizeFriendCode } from "../../../utils/friendCode";
 import { toMillis } from "../../../utils/toMillis";
 import FriendSheet from "./FriendSheet";
-import { buildFriendViews, daysWord, type FriendView } from "./friendView";
+import { buildFriendViews, daysWord, formatSteps, type FriendView } from "./friendView";
 
 const CARD = {
   backgroundColor: colors.ui.white,
@@ -70,7 +70,7 @@ const INPUT = {
   color: colors.text.primary,
 } as const;
 
-const PRIVACY = "Friends see your name, your streak and whether you've logged today. Never your weight, food or points.";
+const PRIVACY = "Friends see your name, today's steps and your step streak. Never your weight, food or points.";
 
 const PrimaryButton = ({ title, onPress, busy, disabled }: { title: string; onPress: () => void; busy?: boolean; disabled?: boolean }) => (
   <TouchableOpacity
@@ -108,8 +108,8 @@ const FriendsScreen = () => {
   const source = route.params?.source ?? "friends_screen";
   const { myProfile, friendships, profiles } = useFriendsStore();
   const { user } = useUserStore();
-  const { todayProgress } = useTodayProgressStore();
-  const { todayDiet } = useTodayDietStore();
+  const todaySteps = useTodaySteps();
+  const { connected: healthConnected } = useHealthConnected(todaySteps);
   const { showToast } = useToastStore();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -137,9 +137,14 @@ const FriendsScreen = () => {
     setBusy("create");
     try {
       await ensureFirebaseSession();
-      const days = user?.email ? ((await getDays(user.email)) as any[]) : [];
-      const used = Math.max(todayProgress?.points?.used ?? 0, (todayDiet?.length ?? 0) > 0 ? 1 : 0);
-      const profile = await createFriendIdentity(clean, buildStats(days, { ...(todayProgress ?? {}), points: { used } }));
+      const [days, healthDays] = await Promise.all([
+        user?.email ? (getDays(user.email) as Promise<any[]>) : Promise.resolve([]),
+        getDailySteps(),
+      ]);
+      const profile = await createFriendIdentity(
+        clean,
+        buildStats({ days, healthDays, stepsToday: todaySteps, stepsConnected: healthConnected }),
+      );
       useFriendsStore.getState().setMyProfile(profile);
       if (action === "invite") {
         await shareFriendCode(profile.friendCode, source);
@@ -398,13 +403,14 @@ const FriendsScreen = () => {
                 borderBottomColor: "#F2F2F4",
               }}
             >
-              <FriendAvatar name={v.name} color={v.color} size={44} status={v.loggedToday ? "logged" : "waiting"} />
+              <FriendAvatar name={v.name} color={v.color} size={44} status={v.goalDone ? "done" : undefined} />
               <View style={{ flex: 1 }}>
                 <Text style={{ ...typography.bodySemiBold, color: colors.text.primary }} numberOfLines={1}>
                   {v.name}
                 </Text>
                 <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                  🔥 {v.streak} {daysWord(v.streak)} · {v.loggedToday ? "Logged today" : "Not logged yet"}
+                  🔥 {v.streak} {daysWord(v.streak)} ·{" "}
+                  {v.stepsConnected ? `${formatSteps(v.stepsToday)} steps today` : "No step tracking"}
                 </Text>
               </View>
             </TouchableOpacity>

@@ -27,7 +27,9 @@ const profile = (extra = {}) => ({
   streak: 6,
   streakLastDay: "2026-12-01",
   todayKey: "2026-12-01",
-  todayStatus: "logged",
+  todayStatus: "done",
+  stepsToday: 7300,
+  stepsConnected: true,
   utcOffsetMin: 60,
   updatedAt: serverTimestamp(),
   ...extra,
@@ -55,7 +57,7 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    const base = { name: "X", friendCode: "X-222", streak: 1, todayKey: "2026-12-01", todayStatus: "none", utcOffsetMin: 0 };
+    const base = { name: "X", friendCode: "X-222", streak: 1, todayKey: "2026-12-01", todayStatus: "none", stepsToday: 0, stepsConnected: true, utcOffsetMin: 0 };
     for (const uid of ["emma", "sara", "olle", "mallory"]) {
       await setDoc(doc(db, `publicProfiles/${uid}`), { ...base, name: uid });
     }
@@ -95,14 +97,19 @@ describe("friendCodes", () => {
 describe("publicProfiles", () => {
   test("ägaren skriver sin profil med rätt form", async () => {
     await assertSucceeds(setDoc(doc(as("emma"), "publicProfiles/emma"), profile()));
-    await assertSucceeds(updateDoc(doc(as("emma"), "publicProfiles/emma"), { streak: 7, todayStatus: "none", updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(as("emma"), "publicProfiles/emma"), { streak: 7, todayStatus: "none", stepsToday: 4100, updatedAt: serverTimestamp() }));
     await assertFails(setDoc(doc(as("emma"), "publicProfiles/sara"), profile()));
   });
 
   test("vikt, mat eller okända fält nekas", async () => {
     await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ weight: 80 })));
     await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ pointsUsed: 12 })));
-    await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ todayStatus: "over" })));
+    await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ todayStatus: "logged" })));
+    await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ stepsToday: -5 })));
+    await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ stepsToday: 123.4 })));
+    await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ stepsToday: 900000 })));
+    await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ stepsConnected: "yes" })));
+    await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ caloriesBurned: 300 })));
     await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ streak: -1 })));
     await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ streak: 1.5 })));
     await assertFails(setDoc(doc(as("emma"), "publicProfiles/emma"), profile({ todayKey: "1 dec" })));

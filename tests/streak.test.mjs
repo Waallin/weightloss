@@ -1,15 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  computeStreak,
+  computeStepStreak,
   dateKeyAtOffset,
   jointStreak,
   localDateKey,
+  mergeStepDays,
   shiftDateKey,
   visibleFriendState,
 } from "../utils/streak.ts";
-
-const day = (dateKey, used = 3) => ({ dateKey, points: { used } });
 
 test("shiftDateKey går över månads- och årsskiften", () => {
   assert.equal(shiftDateKey("2026-03-01", -1), "2026-02-28");
@@ -18,67 +17,79 @@ test("shiftDateKey går över månads- och årsskiften", () => {
 });
 
 test("localDateKey är lokal dag, inte UTC", () => {
-  const d = new Date(2026, 11, 1, 0, 30); // 00:30 lokal tid
-  assert.equal(localDateKey(d), "2026-12-01");
+  assert.equal(localDateKey(new Date(2026, 11, 1, 0, 30)), "2026-12-01");
 });
 
-test("streak räknar från i dag när i dag är loggad", () => {
-  const days = [day("2026-12-01"), day("2026-11-30"), day("2026-11-29"), day("2026-11-27")];
-  assert.deepEqual(computeStreak(days, "2026-12-01"), { streak: 3, streakLastDay: "2026-12-01" });
+test("HealthKit och dagdokument slås ihop, högsta värdet vinner", () => {
+  const merged = mergeStepDays(
+    [{ dateKey: "2026-12-01", steps: 6200 }, { dateKey: "2026-11-30", steps: 300 }],
+    [{ dateKey: "2026-11-30", progress: { steps: 5400 } }, { progress: { steps: 9999 } }],
+  );
+  assert.deepEqual(merged, { "2026-12-01": 6200, "2026-11-30": 5400 });
 });
 
-test("streak lever från i går tills dagen är slut", () => {
-  const days = [day("2026-11-30"), day("2026-11-29")];
-  assert.deepEqual(computeStreak(days, "2026-12-01"), { streak: 2, streakLastDay: "2026-11-30" });
+test("steg-streak räknar från i dag när målet är nått i dag", () => {
+  const s = { "2026-12-01": 5000, "2026-11-30": 8000, "2026-11-29": 5100, "2026-11-28": 4999 };
+  assert.deepEqual(computeStepStreak(s, "2026-12-01"), { streak: 3, streakLastDay: "2026-12-01" });
 });
 
-test("dag utan loggad mat bryter streaken, även om dokumentet finns", () => {
-  const days = [day("2026-12-01"), day("2026-11-30", 0), day("2026-11-29")];
-  assert.deepEqual(computeStreak(days, "2026-12-01"), { streak: 1, streakLastDay: "2026-12-01" });
+test("streaken lever från i går tills dagen är slut", () => {
+  const s = { "2026-12-01": 1200, "2026-11-30": 8000, "2026-11-29": 6000 };
+  assert.deepEqual(computeStepStreak(s, "2026-12-01"), { streak: 2, streakLastDay: "2026-11-30" });
+});
+
+test("dag under målet bryter streaken", () => {
+  const s = { "2026-12-01": 7000, "2026-11-30": 4000, "2026-11-29": 9000 };
+  assert.deepEqual(computeStepStreak(s, "2026-12-01"), { streak: 1, streakLastDay: "2026-12-01" });
 });
 
 test("ingen streak", () => {
-  assert.deepEqual(computeStreak([day("2026-11-25")], "2026-12-01"), { streak: 0, streakLastDay: null });
-  assert.deepEqual(computeStreak([], "2026-12-01"), { streak: 0, streakLastDay: null });
-});
-
-test("över poängen räknas fortfarande som loggad dag", () => {
-  const days = [{ dateKey: "2026-12-01", points: { used: 40, total: 20 } }];
-  assert.equal(computeStreak(days, "2026-12-01").streak, 1);
+  assert.deepEqual(computeStepStreak({}, "2026-12-01"), { streak: 0, streakLastDay: null });
+  assert.deepEqual(computeStepStreak({ "2026-11-25": 9000 }, "2026-12-01"), { streak: 0, streakLastDay: null });
 });
 
 test("vännens datum räknas med vännens tidszon", () => {
-  const now = Date.UTC(2026, 11, 1, 23, 30); // 23:30 UTC
-  assert.equal(dateKeyAtOffset(60, now), "2026-12-02"); // Sverige: 00:30
-  assert.equal(dateKeyAtOffset(-300, now), "2026-12-01"); // New York: 18:30
+  const now = Date.UTC(2026, 11, 1, 23, 30);
+  assert.equal(dateKeyAtOffset(60, now), "2026-12-02"); // Sverige 00:30
+  assert.equal(dateKeyAtOffset(-300, now), "2026-12-01"); // New York 18:30
 });
 
-test("vän som loggat i dag", () => {
+const base = {
+  streak: 6,
+  streakLastDay: "2026-12-01",
+  todayKey: "2026-12-01",
+  todayStatus: "done",
+  stepsToday: 7300,
+  stepsConnected: true,
+  utcOffsetMin: 60,
+};
+
+test("vän som nått målet i dag", () => {
   const now = Date.UTC(2026, 11, 1, 12, 0);
-  const s = { streak: 6, streakLastDay: "2026-12-01", todayKey: "2026-12-01", todayStatus: "logged", utcOffsetMin: 60 };
-  assert.deepEqual(visibleFriendState(s, now), { streak: 6, loggedToday: true });
+  assert.deepEqual(visibleFriendState(base, now), { streak: 6, goalDone: true, stepsToday: 7300, stepsConnected: true });
 });
 
-test("efter dagbytet: ⏳ men streaken från i går lever", () => {
+test("efter dagbytet: 0 steg men streaken från i går lever", () => {
   const now = Date.UTC(2026, 11, 2, 8, 0); // 09:00 i Sverige 2/12
-  const s = { streak: 6, streakLastDay: "2026-12-01", todayKey: "2026-12-01", todayStatus: "logged", utcOffsetMin: 60 };
-  assert.deepEqual(visibleFriendState(s, now), { streak: 6, loggedToday: false });
+  assert.deepEqual(visibleFriendState(base, now), { streak: 6, goalDone: false, stepsToday: 0, stepsConnected: true });
 });
 
 test("streak som slutade i förrgår visas som 0", () => {
   const now = Date.UTC(2026, 11, 3, 8, 0);
-  const s = { streak: 6, streakLastDay: "2026-12-01", todayKey: "2026-12-01", todayStatus: "logged", utcOffsetMin: 60 };
-  assert.deepEqual(visibleFriendState(s, now), { streak: 0, loggedToday: false });
+  assert.equal(visibleFriendState(base, now).streak, 0);
 });
 
-test("inte loggat i dag men streak från i går", () => {
+test("på väg mot målet i dag", () => {
   const now = Date.UTC(2026, 11, 2, 12, 0);
-  const s = { streak: 3, streakLastDay: "2026-12-01", todayKey: "2026-12-02", todayStatus: "none", utcOffsetMin: 60 };
-  assert.deepEqual(visibleFriendState(s, now), { streak: 3, loggedToday: false });
+  const s = { ...base, streak: 3, todayKey: "2026-12-02", todayStatus: "none", stepsToday: 2400 };
+  assert.deepEqual(visibleFriendState(s, now), { streak: 3, goalDone: false, stepsToday: 2400, stepsConnected: true });
 });
 
-test("saknad profil", () => {
-  assert.deepEqual(visibleFriendState(null), { streak: 0, loggedToday: false });
+test("utan stegräkning", () => {
+  const now = Date.UTC(2026, 11, 1, 12, 0);
+  const s = { ...base, streak: 0, streakLastDay: null, todayStatus: "none", stepsToday: 0, stepsConnected: false };
+  assert.equal(visibleFriendState(s, now).stepsConnected, false);
+  assert.deepEqual(visibleFriendState(null), { streak: 0, goalDone: false, stepsToday: 0, stepsConnected: false });
 });
 
 test("gemensam streak är den kortaste", () => {

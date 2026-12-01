@@ -24,7 +24,15 @@ import {
   friendshipId,
   makeFriendCode,
 } from "../utils/friendCode";
-import { computeStreak, localDateKey, utcOffsetMinutes, type StreakDay } from "../utils/streak";
+import {
+  STEPS_WRITE_STEP,
+  STREAK_STEP_GOAL,
+  computeStepStreak,
+  localDateKey,
+  mergeStepDays,
+  utcOffsetMinutes,
+  type StepDay,
+} from "../utils/streak";
 
 export const MAX_FRIENDS = 50;
 
@@ -35,7 +43,10 @@ export type PublicProfile = {
   streak: number;
   streakLastDay?: string | null;
   todayKey: string;
-  todayStatus: "logged" | "none";
+  /** `done` = stegmålet (5 000) nått i dag */
+  todayStatus: "done" | "none";
+  stepsToday: number;
+  stepsConnected: boolean;
   utcOffsetMin: number;
   updatedAt?: any;
 };
@@ -53,7 +64,7 @@ export type Friendship = {
 
 export type ProfileStats = Pick<
   PublicProfile,
-  "streak" | "streakLastDay" | "todayKey" | "todayStatus" | "utcOffsetMin"
+  "streak" | "streakLastDay" | "todayKey" | "todayStatus" | "stepsToday" | "stepsConnected" | "utcOffsetMin"
 >;
 
 export const myUid = () => auth.currentUser?.uid ?? null;
@@ -70,17 +81,34 @@ export const otherUid = (f: Pick<Friendship, "users">, me: string) =>
 export const otherName = (f: Friendship, me: string) =>
   f.requestedBy === me ? f.recipientName : f.requesterName;
 
-/** Streak och dagens status från användarens dagar. Poäng och mat lämnar aldrig telefonen. */
-export const buildStats = (days: StreakDay[], today?: StreakDay | null): ProfileStats => {
+/**
+ * Steg-streak och dagens steg. Historiken kommer från HealthKit (`healthDays`) och från
+ * appens dagdokument (`days`), dagens steg från den levande HealthKit-räkningen.
+ * Vikt, mat och poäng lämnar aldrig telefonen.
+ */
+export const buildStats = ({
+  days,
+  healthDays,
+  stepsToday,
+  stepsConnected,
+}: {
+  days: StepDay[];
+  healthDays: StepDay[];
+  stepsToday: number;
+  stepsConnected: boolean;
+}): ProfileStats => {
   const todayKey = localDateKey();
-  const all = today ? [...days.filter((d) => d?.dateKey !== todayKey), { ...today, dateKey: todayKey }] : days;
-  const { streak, streakLastDay } = computeStreak(all, todayKey);
-  const loggedToday = all.some((d) => d?.dateKey === todayKey && (d?.points?.used ?? 0) > 0);
+  const today = Math.max(0, Math.round(stepsToday));
+  const byDay = mergeStepDays(days, healthDays, [{ dateKey: todayKey, steps: today }]);
+  const { streak, streakLastDay } = computeStepStreak(byDay, todayKey);
+  const steps = byDay[todayKey] ?? 0;
   return {
     streak,
     streakLastDay,
     todayKey,
-    todayStatus: loggedToday ? "logged" : "none",
+    todayStatus: steps >= STREAK_STEP_GOAL ? "done" : "none",
+    stepsToday: steps,
+    stepsConnected,
     utcOffsetMin: utcOffsetMinutes(),
   };
 };
@@ -123,12 +151,15 @@ export const createFriendIdentity = async (rawName: string, stats: ProfileStats)
 export const updateProfileStats = async (current: PublicProfile, stats: ProfileStats) => {
   const uid = myUid();
   if (!uid) return;
+  // Stegen ändras hela tiden: skriv bara när de flyttat sig minst STEPS_WRITE_STEP
   const changed =
     current.streak !== stats.streak ||
     (current.streakLastDay ?? null) !== (stats.streakLastDay ?? null) ||
     current.todayKey !== stats.todayKey ||
     current.todayStatus !== stats.todayStatus ||
-    current.utcOffsetMin !== stats.utcOffsetMin;
+    current.stepsConnected !== stats.stepsConnected ||
+    current.utcOffsetMin !== stats.utcOffsetMin ||
+    Math.abs((current.stepsToday ?? 0) - stats.stepsToday) >= STEPS_WRITE_STEP;
   if (!changed) return;
   await updateDoc(profileRef(uid), { ...stats, updatedAt: serverTimestamp() });
 };

@@ -136,8 +136,8 @@ const HomeScreen = () => {
   useFriendsSync({
     days,
     daysLoaded,
-    today: todayProgress,
-    loggedToday: mealsCount > 0,
+    stepsToday: todaySteps,
+    stepsConnected: healthConnected,
     daysSinceSignup: (journey.weekNumber - 1) * 7 + journey.dayInWeek - 1,
   });
   const week = useMemo(() => buildWeek(user?.createdAt, days), [user?.createdAt, days]);

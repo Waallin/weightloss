@@ -100,8 +100,8 @@ service cloud.firestore {
     }
 
     // ---------- Vänner ----------
-    // Ömsesidiga vänner: man ser bara den som har accepterat. Vänner ser namn, streak och om
-    // man loggat i dag – aldrig vikt, mat eller poäng (de fälten finns inte här).
+    // Ömsesidiga vänner: man ser bara den som har accepterat. Vänner ser namn, dagens steg och
+    // steg-streak – aldrig vikt, mat eller poäng (de fälten finns inte här).
 
     function validName(n) {
       return n is string && n.size() >= 1 && n.size() <= 20;
@@ -146,16 +146,21 @@ service cloud.firestore {
     function validPublicProfile(d) {
       return d.keys().hasOnly([
           'name', 'avatarColor', 'friendCode', 'streak', 'streakLastDay',
-          'todayKey', 'todayStatus', 'utcOffsetMin', 'updatedAt'
+          'todayKey', 'todayStatus', 'stepsToday', 'stepsConnected', 'utcOffsetMin', 'updatedAt'
         ])
-        && d.keys().hasAll(['name', 'friendCode', 'streak', 'todayKey', 'todayStatus', 'utcOffsetMin', 'updatedAt'])
+        && d.keys().hasAll([
+          'name', 'friendCode', 'streak', 'todayKey', 'todayStatus',
+          'stepsToday', 'stepsConnected', 'utcOffsetMin', 'updatedAt'
+        ])
         && validName(d.name)
         && d.friendCode is string && d.friendCode.size() <= 12
         && (d.get('avatarColor', null) == null || (d.avatarColor is string && d.avatarColor.size() <= 9))
         && d.streak is int && d.streak >= 0 && d.streak <= 100000
         && (d.get('streakLastDay', null) == null || isDateKey(d.streakLastDay))
         && isDateKey(d.todayKey)
-        && d.todayStatus in ['logged', 'none']
+        && d.todayStatus in ['done', 'none']
+        && d.stepsToday is int && d.stepsToday >= 0 && d.stepsToday <= 300000
+        && d.stepsConnected is bool
         && d.utcOffsetMin is int && d.utcOffsetMin >= -840 && d.utcOffsetMin <= 840
         && d.updatedAt == request.time;
     }

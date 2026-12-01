@@ -1,6 +1,8 @@
 import { formatLocalYmd, getDateKey, parseUserCreatedAt } from "./dateUtils";
+import { STREAK_STEP_GOAL } from "./streak";
 
-export const STEP_GOAL = 5000;
+/** Samma mål som vänernas steg-streak (utils/streak.ts). */
+export const STEP_GOAL = STREAK_STEP_GOAL;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

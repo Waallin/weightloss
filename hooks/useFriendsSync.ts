@@ -2,10 +2,9 @@
  * Håller vänlistan levande och den egna publika profilen uppdaterad.
  * Körs från hemskärmen, som alltid är monterad i appen.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { onAuthStateChanged } from "firebase/auth";
-import { useState } from "react";
 import { auth } from "../services/firebaseConfig";
 import {
   buildStats,
@@ -24,7 +23,8 @@ import {
   trackMixpanelEvent,
 } from "../services/mixpanel";
 import { setRevenueCatAttributes } from "../services/revenuecat";
-import type { StreakDay } from "../utils/streak";
+import { getDailySteps } from "../services/healthkit";
+import type { StepDay } from "../utils/streak";
 import { toMillis } from "../utils/toMillis";
 
 /** Vänskaper som redan loggats som friend_added på den här enheten. */
@@ -57,14 +57,16 @@ const useAuthUid = () => {
 export const useFriendsSync = ({
   days,
   daysLoaded,
-  today,
-  loggedToday,
+  stepsToday,
+  stepsConnected,
   daysSinceSignup,
 }: {
-  days: StreakDay[];
+  /** Appens dagdokument (progress.steps), laddas om när hemskärmen får fokus */
+  days: StepDay[];
   daysLoaded: boolean;
-  today: StreakDay | null | undefined;
-  loggedToday: boolean;
+  /** Levande steg i dag från HealthKit */
+  stepsToday: number;
+  stepsConnected: boolean;
   daysSinceSignup?: number;
 }) => {
   const uid = useAuthUid();
@@ -103,16 +105,24 @@ export const useFriendsSync = ({
     return () => unsubs.forEach((u) => u());
   }, [friendKey]);
 
-  // Egen streak och dagens status
-  const todayUsed = today?.points?.used ?? 0;
-  const stats = useMemo(() => {
-    if (!daysLoaded) return null;
-    const todayDoc: StreakDay = {
-      ...(today ?? {}),
-      points: { used: Math.max(todayUsed, loggedToday ? 1 : 0) },
+  // Stegen per dag bakåt från HealthKit, hämtas om varje gång dagdokumenten laddats om
+  const [healthDays, setHealthDays] = useState<StepDay[] | null>(null);
+  useEffect(() => {
+    if (!daysLoaded || !myProfile) return;
+    let cancelled = false;
+    getDailySteps().then((list) => {
+      if (!cancelled) setHealthDays(list);
+    });
+    return () => {
+      cancelled = true;
     };
-    return buildStats(days, todayDoc);
-  }, [days, daysLoaded, todayUsed, loggedToday, today?.dateKey]);
+  }, [days, daysLoaded, !!myProfile]);
+
+  // Egen steg-streak och dagens steg
+  const stats = useMemo(() => {
+    if (!daysLoaded || healthDays == null) return null;
+    return buildStats({ days, healthDays, stepsToday, stepsConnected });
+  }, [days, daysLoaded, healthDays, stepsToday, stepsConnected]);
 
   useEffect(() => {
     if (!myProfile || !stats) return;

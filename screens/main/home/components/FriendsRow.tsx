@@ -14,7 +14,7 @@ import { myUid } from "../../../../services/friends";
 import { shareFriendCode } from "../../../../services/friendShare";
 import { trackMixpanelEvent } from "../../../../services/mixpanel";
 import FriendSheet from "../../friends/FriendSheet";
-import { bestJoint, buildFriendViews, jointLine, type FriendView } from "../../friends/friendView";
+import { bestJoint, buildFriendViews, jointLine, shortSteps, type FriendView } from "../../friends/friendView";
 
 const CARD_RADIUS = 24;
 const cardStyle = {
@@ -110,7 +110,7 @@ const FriendsRow = () => {
             <Text style={{ ...typography.body, fontSize: 14, color: colors.goals.muted, marginTop: 2 }}>
               {outgoing.length > 0
                 ? `Waiting for ${outgoing[0].recipientName} to accept.`
-                : "See each other's streak and today's check-in. Never weight or food."}
+                : "See each other's steps and step streak. Never weight or food."}
             </Text>
           </View>
         </View>
@@ -167,16 +167,19 @@ const FriendsRow = () => {
           <TouchableOpacity
             key={v.uid}
             activeOpacity={0.8}
-            accessibilityLabel={`${v.name}, ${v.streak} day streak, ${v.loggedToday ? "logged today" : "not logged yet"}`}
+            accessibilityLabel={`${v.name}, ${v.stepsToday} steps today, ${v.streak} day step streak`}
             onPress={() => {
               tapped("friend");
               setOpen(v);
             }}
             style={{ width: 64, alignItems: "center", gap: 4 }}
           >
-            <FriendAvatar name={v.name} color={v.color} status={v.loggedToday ? "logged" : "waiting"} />
+            <FriendAvatar name={v.name} color={v.color} status={v.goalDone ? "done" : undefined} />
             <Text numberOfLines={1} style={{ ...typography.small, color: colors.text.primary, marginTop: 2 }}>
               {v.name}
+            </Text>
+            <Text style={{ ...typography.captionSemiBold, color: v.goalDone ? colors.goals.move : colors.goals.muted }}>
+              👟 {v.stepsConnected ? shortSteps(v.stepsToday) : "–"}
             </Text>
             <Text style={{ ...typography.captionSemiBold, color: v.streak > 0 ? colors.text.primary : colors.goals.muted }}>
               🔥 {v.streak}

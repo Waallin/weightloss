@@ -88,6 +88,7 @@ Styrs av Firestore `config/app`. Utan fälten är appen gratis.
 
 ## Vänner: med vän mot utan
 - **Grupper:** konton skapade efter vänreleasen. *Med vän* = `friend_added` inom 7 dagar från start. *Utan vän* = övriga som fortfarande var aktiva dag 7.
+- **Streaken** är steg: dagar i rad med minst 5 000 steg (Apple Health). Vänner ser dagens steg och streaken, inte mat.
 - **Behålls dag 30:** `app_opened` med `days_since_signup` 28–35. **Köper:** provperiod → betald i RevenueCat (kundattribut `has_friend`), plus `paywall_purchase_succeeded`.
 - Jämför också inom samma aktivitetsnivå första veckan (loggade dagar 1–2 / 3–5 / 6–7): engagerade lägger oftare till vänner.
 - Många vänner men få `friends_row_tapped` → bygg peppningar först (beslut 1/12/2026).
