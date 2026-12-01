@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
@@ -32,6 +33,8 @@ const cardStyle = {
 };
 
 const TILE_WIDTH = 74;
+const INVITE_CARD_DISMISS_KEY = "friends:inviteCardDismissed";
+const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 const RING = 64;
 
 type Target = "friend" | "invite" | "see_all" | "have_code" | "request";
@@ -87,7 +90,30 @@ const FriendsRow = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const { myProfile, friendships, profiles } = useFriendsStore();
   const [open, setOpen] = useState<FriendView | null>(null);
+  const [cardHidden, setCardHidden] = useState(true);
   const me = myUid();
+
+  // Inbjudningskortet kan kryssas bort: första gången i 14 dagar, andra gången för gott.
+  useEffect(() => {
+    AsyncStorage.getItem(INVITE_CARD_DISMISS_KEY)
+      .then((raw) => {
+        const state = raw ? (JSON.parse(raw) as { at: number; count: number }) : null;
+        if (!state) return setCardHidden(false);
+        setCardHidden(state.count >= 2 || Date.now() - state.at < SNOOZE_MS);
+      })
+      .catch(() => setCardHidden(false));
+  }, []);
+
+  const dismissCard = async () => {
+    haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
+    setCardHidden(true);
+    try {
+      const raw = await AsyncStorage.getItem(INVITE_CARD_DISMISS_KEY);
+      const count = (raw ? (JSON.parse(raw) as { count: number }).count : 0) + 1;
+      await AsyncStorage.setItem(INVITE_CARD_DISMISS_KEY, JSON.stringify({ at: Date.now(), count }));
+      void trackMixpanelEvent(analyticsEvents.friendsCardDismissed, { times: count });
+    } catch {}
+  };
 
   const views = useMemo(
     () => (me ? buildFriendViews(friendships, profiles, me, myProfile) : []),
@@ -156,8 +182,29 @@ const FriendsRow = () => {
 
   // ---------- Inga vänner än ----------
   if (views.length === 0) {
+    // Bortkryssat: visas bara igen om någon skickar en förfrågan (vänner finns kvar i Inställningar)
+    if (cardHidden && incoming.length === 0) return null;
     return (
       <View style={{ ...cardStyle, padding: spacing.md + 2, gap: 14 }}>
+        <TouchableOpacity
+          accessibilityLabel="Hide"
+          hitSlop={12}
+          onPress={dismissCard}
+          style={{
+            position: "absolute",
+            top: 12,
+            right: 12,
+            zIndex: 2,
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            backgroundColor: "#F2F2F4",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name="close" size={16} color={colors.goals.muted} />
+        </TouchableOpacity>
         {requestChip}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <View style={{ flexDirection: "row", width: 88, height: 44 }}>
@@ -185,7 +232,7 @@ const FriendsRow = () => {
               </View>
             ))}
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, paddingRight: 22 }}>
             <Text style={{ ...typography.bodySemiBold, fontSize: 16, color: colors.text.primary }}>
               Follow each other's steps
             </Text>
@@ -196,6 +243,24 @@ const FriendsRow = () => {
             </Text>
           </View>
         </View>
+        {outgoing.length === 0 ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              backgroundColor: colors.goals.eatSoft,
+              borderRadius: 14,
+              paddingVertical: 10,
+              paddingHorizontal: 12,
+            }}
+          >
+            <Ionicons name="gift" size={18} color={colors.goals.eat} />
+            <Text style={{ flex: 1, ...typography.bodyMedium, fontSize: 14, lineHeight: 19, color: colors.goals.eatSoftText }}>
+              New to Kudoo? <Text style={{ fontFamily: typography.bodySemiBold.fontFamily }}>Their first month is free</Text>
+            </Text>
+          </View>
+        ) : null}
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => invite("home_empty")}

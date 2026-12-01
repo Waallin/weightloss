@@ -47,6 +47,7 @@ export const analyticsEvents = {
   friendAdded: "friend_added",
   friendsRowTapped: "friends_row_tapped",
   friendRemoved: "friend_removed",
+  friendsCardDismissed: "friends_card_dismissed",
   dietManualAdded: "diet_manual_added",
   articleViewed: "article_viewed",
 
