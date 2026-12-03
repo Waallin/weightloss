@@ -3,42 +3,31 @@ import { Text, View } from "react-native";
 import { colors } from "../constants/colors";
 import { kcalLabels, typography } from "../constants/texts";
 import useDisplayStore from "../stores/useDisplayStore";
+import { validKcal } from "../utils/kcal";
 
 interface MealAmountProps {
   points: number | string;
-  /** Kcal för portionen. Saknas den visas bara poäng. */
+  /** Kcal för portionen. Saknas den visas poäng i alla lägen. */
   calories?: number | null;
   /** Text efter värdet på den lilla raden, t.ex. "this meal" eller "120 g" */
   caption?: string;
 }
 
-export const validKcal = (calories?: number | null) => {
-  const n = Number(calories);
-  return calories !== null && calories !== undefined && Number.isFinite(n) && n > 0
-    ? Math.round(n)
-    : null;
-};
-
 /**
- * Stort värde med liten rad under. Poäng är huvudvärde och kcal står litet ("≈ 420 kcal").
- * Med "Show calories first" påslaget byter de plats.
+ * Stort värde med liten rad under, enligt visningsläget i Preferences:
+ * - both: "7 points" stort, "≈ 640 kcal · this meal" litet
+ * - points: "7 points" stort, "this meal" litet
+ * - kcal: "640 kcal" stort, "this meal" litet
  */
 const MealAmount: React.FC<MealAmountProps> = ({ points, calories, caption }) => {
-  const kcalPrimary = useDisplayStore((s) => s.kcalPrimary);
+  const mode = useDisplayStore((s) => s.displayMode);
   const kcal = validKcal(calories);
   const pointsNum = Number(points);
-  const pointsFinite = Number.isFinite(pointsNum);
-  const showKcalBig = kcalPrimary && kcal !== null;
+  const showKcalBig = mode === "kcal" && kcal !== null;
 
   const bigValue = showKcalBig ? kcal : points;
   const bigUnit = showKcalBig ? kcalLabels.unit : pointsNum === 1 ? "point" : "points";
-  const small = showKcalBig
-    ? pointsFinite
-      ? kcalLabels.points(pointsNum)
-      : null
-    : kcal !== null
-      ? kcalLabels.approx(kcal)
-      : null;
+  const small = mode === "both" && kcal !== null ? kcalLabels.approx(kcal) : null;
   const smallLine = [small, caption].filter(Boolean).join(" · ");
 
   return (

@@ -15,6 +15,7 @@ import { colors } from "../../../constants/colors";
 import { kcalLabels, typography } from "../../../constants/texts";
 import useDisplayStore from "../../../stores/useDisplayStore";
 import { trackMixpanelEvent, setMixpanelPeopleProperty } from "../../../services/mixpanel";
+import { FOOD_DISPLAY_MODES, FoodDisplayMode } from "../../../stores/useDisplayStore";
 import { analyticsEvents } from "../../../constants/analytics";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
@@ -34,12 +35,13 @@ const PreferencesScreen = () => {
   };
   const { heightUnit, weightUnit, setHeightUnit, setWeightUnit } =
     useUnitsStore();
-  const { kcalPrimary, setKcalPrimary } = useDisplayStore();
+  const { displayMode, setDisplayMode } = useDisplayStore();
 
-  const handleKcalPrimaryChange = (enabled: boolean) => {
-    setKcalPrimary(enabled);
-    trackMixpanelEvent(analyticsEvents.kcalModeToggled, { enabled });
-    setMixpanelPeopleProperty("kcal_mode", enabled);
+  const handleDisplayModeChange = (mode: FoodDisplayMode) => {
+    const previous = displayMode;
+    setDisplayMode(mode);
+    trackMixpanelEvent(analyticsEvents.foodDisplayModeChanged, { mode, previous_mode: previous });
+    setMixpanelPeopleProperty("food_display_mode", mode);
   };
 
   const renderUnitRow = ({
@@ -48,15 +50,24 @@ const PreferencesScreen = () => {
     icon,
     last,
     children,
+    below,
   }: {
     title: string;
     description: string;
     icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"];
     last?: boolean;
-    children: React.ReactNode;
+    children?: React.ReactNode;
+    /** Kontroll på egen rad under texten (för breda val) */
+    below?: React.ReactNode;
   }) => {
-    return (
-      <View style={{ ...settingsRowStyle(last), paddingRight: spacing.sm }}>
+    const row = (
+      <View
+        style={
+          below
+            ? { flexDirection: "row", alignItems: "center", gap: spacing.md }
+            : { ...settingsRowStyle(last), paddingRight: spacing.sm }
+        }
+      >
         <View
           style={{
             width: SETTINGS_ICON_SIZE,
@@ -94,6 +105,13 @@ const PreferencesScreen = () => {
         {children}
       </View>
     );
+    if (!below) return row;
+    return (
+      <View style={{ ...settingsRowStyle(last), flexDirection: "column", alignItems: "stretch", gap: 12 }}>
+        {row}
+        {below}
+      </View>
+    );
   };
 
   const renderPreferencesSection = () => {
@@ -113,13 +131,20 @@ const PreferencesScreen = () => {
           value={offersEnabled}
           onValueChange={handleOffersChange}
         />
-        <SwitchItem
-          title={kcalLabels.settingTitle}
-          description={kcalLabels.settingDescription}
-          icon="fire"
-          value={kcalPrimary}
-          onValueChange={handleKcalPrimaryChange}
-        />
+        {renderUnitRow({
+          title: kcalLabels.settingTitle,
+          description: kcalLabels.settingDescription,
+          icon: "fire",
+          below: (
+            <UnitToggle
+              options={FOOD_DISPLAY_MODES}
+              labels={kcalLabels.modeOptions}
+              value={displayMode}
+              onChange={handleDisplayModeChange}
+              fill
+            />
+          ),
+        })}
         {renderUnitRow({
           title: "Height",
           description: "Show height in feet or centimeters",

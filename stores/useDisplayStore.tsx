@@ -1,24 +1,34 @@
 import { create } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export const KCAL_PRIMARY_KEY = "kcal_primary";
+export const FOOD_DISPLAY_KEY = "food_display_mode";
+
+/**
+ * Hur mat och dagsbudget visas:
+ * - "both" (standard): poäng stort, kcal i liten text
+ * - "points": bara poäng
+ * - "kcal": bara kcal (budgeten visas i kcal)
+ */
+export type FoodDisplayMode = "both" | "points" | "kcal";
+export const FOOD_DISPLAY_MODES: readonly FoodDisplayMode[] = ["points", "both", "kcal"];
+
+const isMode = (v: unknown): v is FoodDisplayMode => v === "both" || v === "points" || v === "kcal";
 
 interface DisplayState {
-  /** Visa kcal som huvudvärde och poäng i liten text. Av som standard: poäng är kärnan. */
-  kcalPrimary: boolean;
+  displayMode: FoodDisplayMode;
   hydrateDisplay: () => Promise<void>;
-  setKcalPrimary: (enabled: boolean) => void;
+  setDisplayMode: (mode: FoodDisplayMode) => void;
 }
 
 const useDisplayStore = create<DisplayState>((set) => ({
-  kcalPrimary: false,
+  displayMode: "both",
   hydrateDisplay: async () => {
-    const stored = await AsyncStorage.getItem(KCAL_PRIMARY_KEY);
-    if (stored === "true") set({ kcalPrimary: true });
+    const stored = await AsyncStorage.getItem(FOOD_DISPLAY_KEY);
+    if (isMode(stored)) set({ displayMode: stored });
   },
-  setKcalPrimary: (kcalPrimary) => {
-    set({ kcalPrimary });
-    AsyncStorage.setItem(KCAL_PRIMARY_KEY, kcalPrimary ? "true" : "false");
+  setDisplayMode: (displayMode) => {
+    set({ displayMode });
+    AsyncStorage.setItem(FOOD_DISPLAY_KEY, displayMode);
   },
 }));
 

@@ -291,16 +291,14 @@ export const dietLabels = {
   heroMicrocopyFallback: "Keep it up!",
 } as const;
 
-/** Kcal visas i liten text under poängen, eller som huvudvärde om användaren valt det i Preferences */
+/** Visningsläge för mat: bara poäng, båda (poäng stort + kcal litet) eller bara kcal. Väljs i Preferences. */
 export const kcalLabels = {
   unit: "kcal",
   /** Liten, nedtonad rad: "≈ 420 kcal" */
   approx: (kcal: number) => `≈ ${kcal} kcal`,
-  /** Liten rad under kcal när kcal är huvudvärde: "8 points" */
-  points: (points: number) => `${points} ${Math.abs(points) === 1 ? "point" : "points"}`,
-  eatenToday: "kcal today",
-  settingTitle: "Show calories first",
-  settingDescription: "Show kcal as the big number and points in small text",
+  settingTitle: "Show food as",
+  settingDescription: "Points, calories, or points with calories",
+  modeOptions: { points: "Points", both: "Both", kcal: "kcal" },
 } as const;
 
 export const dietFoodSearchPlaceholder =
