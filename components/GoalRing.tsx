@@ -74,7 +74,6 @@ const BonusLap: React.FC<{
       ))}
       <Circle cx={c} cy={c - r} r={capR} fill={start} />
       <Circle cx={shadow.x} cy={shadow.y} r={capR + 1.5} fill="#1B1340" opacity={0.18} />
-      <Circle cx={tip.x} cy={tip.y} r={capR + 2} fill={end} opacity={0.2} />
       <Circle cx={tip.x} cy={tip.y} r={capR} fill={end} />
     </Svg>
   );
