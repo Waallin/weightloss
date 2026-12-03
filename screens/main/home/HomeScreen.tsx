@@ -5,7 +5,9 @@ import { MotiView } from "moti";
 import { ReduceMotion } from "react-native-reanimated";
 import { globalStyles } from "../../../constants/globalStyles";
 import { colors } from "../../../constants/colors";
-import { typography } from "../../../constants/texts";
+import { kcalLabels, typography } from "../../../constants/texts";
+import useDisplayStore from "../../../stores/useDisplayStore";
+import { kcalBudget, sumKcal, validKcal } from "../../../utils/kcal";
 import { spacing } from "../../../constants/spacing";
 import { Ionicons } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -130,10 +132,18 @@ const HomeScreen = () => {
     }, [user?.email]),
   );
 
-  const total = todayProgress?.points?.total ?? 0;
-  const used = todayProgress?.points?.used ?? 0;
+  const displayMode = useDisplayStore((s) => s.displayMode);
+  // Läge "kcal": dagsbudgeten visas i kcal (poäng × 100) och kcal från dagens loggade mat
+  const kcalMode = displayMode === "kcal";
+  const pointsTotal = todayProgress?.points?.total ?? 0;
+  const total = kcalMode ? kcalBudget(pointsTotal) : pointsTotal;
+  const used = kcalMode ? sumKcal(todayDiet) : (todayProgress?.points?.used ?? 0);
   const left = total - used;
   const over = left < 0;
+  /** "15 points" eller "1,480 kcal" */
+  const amount = (n: number) => (kcalMode ? `${formatNumber(n)} kcal` : `${n} points`);
+  /** Kvar i poäng, för trösklarna i "Next up" */
+  const leftPts = kcalMode ? left / 100 : left;
   const mealsCount = todayDiet?.length ?? 0;
   const steps = todayProgress?.progress?.steps ?? todaySteps ?? 0;
   const moveDone = healthConnected && steps >= STEP_GOAL;
@@ -257,7 +267,7 @@ const HomeScreen = () => {
     }
 
     const eatFill = total > 0 ? (Math.min(used / total, 1) * 100) : 0;
-    const pillText = mealsCount === 0 ? `Fresh ${total} today` : over ? `Over by ${-left}` : "On pace";
+    const pillText = mealsCount === 0 ? `Fresh ${kcalMode ? amount(total) : total} today` : over ? `Over by ${kcalMode ? amount(-left) : -left}` : "On pace";
     const pillColor = mealsCount === 0 ? colors.goals.muted : over ? colors.goals.over : colors.goals.eat;
 
     return (
@@ -281,12 +291,22 @@ const HomeScreen = () => {
         <View style={{ flexDirection: "row", marginTop: 14, gap: spacing.sm }}>
           <View style={{ flex: 1, alignItems: "center" }}>
             <GoalRing fill={eatFill} color={over ? colors.goals.overRing : colors.goals.eatRing}>
-              <Text style={{ ...typography.displayNumeric, fontSize: 30, lineHeight: 34, color: over ? colors.goals.over : colors.text.primary }}>
-                {over ? -left : left}
+              <Text
+                style={{
+                  ...typography.displayNumeric,
+                  fontSize: kcalMode ? 26 : 30,
+                  lineHeight: kcalMode ? 32 : 34,
+                  color: over ? colors.goals.over : colors.text.primary,
+                }}
+              >
+                {formatNumber(over ? -left : left)}
               </Text>
               <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                {over ? "over budget" : `left of ${total}`}
+                {over
+                  ? kcalMode ? "kcal over" : "over budget"
+                  : kcalMode ? `left of ${formatNumber(total)}` : `left of ${total}`}
               </Text>
+              {kcalMode ? <Text style={{ ...typography.small, color: colors.goals.muted }}>{kcalLabels.unit}</Text> : null}
             </GoalRing>
             <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.goals.eatRing }} />
@@ -435,7 +455,7 @@ const HomeScreen = () => {
       kicker = "Start here";
       title = "Scan your first meal";
       body =
-        "Tap Scan below and point your camera at your plate. We count the points." +
+        `Tap Scan below and point your camera at your plate. We count the ${kcalMode ? "calories" : "points"}.` +
         (healthConnected ? " Your steps are already counting." : "");
     } else if (nearGoal) {
       theme = "move";
@@ -447,7 +467,7 @@ const HomeScreen = () => {
       if (moveDone && !over) {
         kicker = "Today";
         title = "Both goals on track";
-        body = `Meals logged and your steps are done. ${left} points left if you want a snack.`;
+        body = `Meals logged and your steps are done. ${amount(left)} left if you want a snack.`;
       } else {
         const moveBit = !healthConnected
           ? " Turn on step tracking to count your steps too."
@@ -457,23 +477,23 @@ const HomeScreen = () => {
         kicker = "Tonight";
         title = "Meals logged";
         body =
-          (over ? `You are ${-left} over. One day does not make a week.` : `${left} points left for a snack.`) +
+          (over ? `You are ${kcalMode ? amount(-left) : -left} over. One day does not make a week.` : `${amount(left)} left for a snack.`) +
           moveBit;
       }
     } else if (over) {
-      body = `You are ${-left} over, so keep ${slot.toLowerCase()} light and log it anyway.`;
+      body = `You are ${kcalMode ? amount(-left) : -left} over, so keep ${slot.toLowerCase()} light and log it anyway.`;
     } else if (slot === "Breakfast") {
-      body = `You have ${left} points. A regular breakfast is 2–5.`;
+      body = `You have ${amount(left)}. A regular breakfast is ${kcalMode ? "300–500 kcal" : "2–5"}.`;
     } else if (slot === "Lunch") {
       body =
-        `You have ${left} points left. A regular lunch is 5–8.` +
+        `You have ${amount(left)} left. A regular lunch is ${kcalMode ? "500–800 kcal" : "5–8"}.` +
         (healthConnected && !moveDone && steps < STEP_GOAL / 2 ? " A walk after lunch gets you halfway to 5,000." : "");
-    } else if (left >= 12) {
-      body = `You have ${left} points left. Enough for a full dinner and a snack.`;
-    } else if (left >= 7) {
-      body = `You have ${left} points left. Room for a regular dinner.`;
+    } else if (leftPts >= 12) {
+      body = `You have ${amount(left)} left. Enough for a full dinner and a snack.`;
+    } else if (leftPts >= 7) {
+      body = `You have ${amount(left)} left. Room for a regular dinner.`;
     } else {
-      body = `Only ${left} points left. Go for something lighter.`;
+      body = `Only ${amount(left)} left. Go for something lighter.`;
     }
 
     const bg = theme === "dark" ? colors.goals.dark : theme === "move" ? colors.goals.moveSoft : colors.ui.white;
@@ -537,6 +557,9 @@ const HomeScreen = () => {
           ) : (
             todayDiet.map((entry: any, index: number) => {
               const pts = Number(entry?.points ?? 0);
+              const kcal = validKcal(entry?.calories);
+              const ptsText = Number.isFinite(pts) ? `${pts} ${ptsWord(pts)}` : entry?.points;
+              const kcalBig = kcalMode && kcal !== null;
               return (
                 <View
                   key={`${entry?.sourceId ?? "row"}-${index}`}
@@ -552,9 +575,16 @@ const HomeScreen = () => {
                   <Text numberOfLines={1} style={{ flex: 1, ...typography.cardTitle, fontSize: 15, color: colors.text.primary }}>
                     {entry?.title}
                   </Text>
-                  <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.goals.eat }}>
-                    {Number.isFinite(pts) ? `${pts} ${ptsWord(pts)}` : entry?.points}
-                  </Text>
+                  <View style={{ alignItems: "flex-end" }}>
+                    <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.goals.eat }}>
+                      {kcalBig ? `${kcal} ${kcalLabels.unit}` : ptsText}
+                    </Text>
+                    {displayMode === "both" && kcal !== null ? (
+                      <Text style={{ ...typography.small, fontSize: 12, color: colors.goals.muted }}>
+                        {kcalLabels.approx(kcal)}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
               );
             })

@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - At 10,000 steps: a success haptic and a short pulse of the ring, at most once a day (waits until Home is in focus so it doesn't clash with the 5,000 reward)
 - Premium look for the step ring: every lap is an angular gradient, darkest at the start and lightest at the tip (`colors.goals.moveLap`/`bonusLap`/`goldLap`), thicker ring, tinted track, a coloured glow once the goal is reached, gradient check badge and a gradient gold pill. The Eat ring and the friend rings are unchanged
 - Mixpanel: `steps_10k_reached` (`steps`, once a day)
+- Preferences: "Show food as" with three modes, saved on the device like height/weight units:
+  - **Both** (default): points as the big number and "≈ 640 kcal" in small grey text under them, on the scan and barcode results and on the home screen meal rows
+  - **Points**: points only, as before
+  - **kcal**: calories only. The daily budget is shown in kcal (points budget × 100, which is the target kcal the points are built from): the Eat smart ring ("1,240 left of 1,800 kcal"), "left today" on the results, the Next up card, the "Added" toast and the meal rows. A meal without kcal still shows its points
+- Scanned meals now save `calories` (scaled by the Small/Regular/Large portion) like barcode, manual and recipe entries already did
+- Mixpanel: `food_display_mode_changed` with `mode` and `previous_mode`, people property `food_display_mode`
 
 ## [1.3.4] 2026-12-01
 

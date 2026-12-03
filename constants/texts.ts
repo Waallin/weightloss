@@ -291,6 +291,16 @@ export const dietLabels = {
   heroMicrocopyFallback: "Keep it up!",
 } as const;
 
+/** Visningsläge för mat: bara poäng, båda (poäng stort + kcal litet) eller bara kcal. Väljs i Preferences. */
+export const kcalLabels = {
+  unit: "kcal",
+  /** Liten, nedtonad rad: "≈ 420 kcal" */
+  approx: (kcal: number) => `≈ ${kcal} kcal`,
+  settingTitle: "Show food as",
+  settingDescription: "Points, calories, or points with calories",
+  modeOptions: { points: "Points", both: "Both", kcal: "kcal" },
+} as const;
+
 export const dietFoodSearchPlaceholder =
   'Search food and recipes, e.g. "banana"' as const;
 

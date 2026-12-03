@@ -30,6 +30,7 @@ const currentYear = new Date().getFullYear()
 import { identifyMixpanel, initializeMixpanel, trackMixpanelEvent } from "./services/mixpanel";
 import { analyticsEvents } from "./constants/analytics";
 import useUnitsStore from "./stores/useUnitsStore";
+import useDisplayStore from "./stores/useDisplayStore";
 import * as Notifications from "expo-notifications";
 import {
   cancelPaywallNudges,
@@ -70,6 +71,9 @@ export default function App(props: { scanImage?: string; debugSteps?: string; sc
 
 function DebugDashboardApp({ steps }: { steps: number }) {
   useState(() => seedDebugProfile(steps));
+  useEffect(() => {
+    useDisplayStore.getState().hydrateDisplay();
+  }, []);
   return (
     <View style={{ flex: 1, backgroundColor: colors.ui.background }}>
       <SafeAreaView />
@@ -82,6 +86,9 @@ function DebugDashboardApp({ steps }: { steps: number }) {
 
 function DebugScanApp({ debugScanImage, hold }: { debugScanImage: string; hold: boolean }) {
   useState(seedDebugProfile); // runs once, before the first render of the scan
+  useEffect(() => {
+    useDisplayStore.getState().hydrateDisplay();
+  }, []);
   return (
     <View style={{ flex: 1, backgroundColor: colors.ui.background }}>
       <SafeAreaView />
@@ -124,6 +131,7 @@ function AppContent() {
   const premiumLoaded = usePremiumStore((s) => s.loaded);
   const config = useConfigStore((s) => s.config);
   const hydrateUnits = useUnitsStore((s) => s.hydrateUnits);
+  const hydrateDisplay = useDisplayStore((s) => s.hydrateDisplay);
   const startRevenueCat = async () => {
     if (Platform.OS !== "ios") {
       // Kudoo säljs bara på iOS. Andra plattformar får aldrig paywallen.
@@ -162,6 +170,7 @@ function AppContent() {
     const trackMixpanelInstall = await handleTrackMixpanelInstall();
     await scheduleFriendInviteNotificationIfDue();
     await hydrateUnits();
+    await hydrateDisplay();
   };
 
   useEffect(() => {

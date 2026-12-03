@@ -1,3 +1,6 @@
+import MealAmount from "../../../components/MealAmount";
+import useDisplayStore from "../../../stores/useDisplayStore";
+import { kcalBudget, sumKcal } from "../../../utils/kcal";
 import {
   Text,
   View,
@@ -46,7 +49,7 @@ import { RootStackParamList } from "../../navigation/types";
 import GoBackHeaderComponent from "../../../components/GoBackHeaderComponent";
 import useToastStore from "../../../stores/useToastStore";
 import { Ionicons } from "@expo/vector-icons";
-import { ptsWord, slotForNow } from "../../../utils/goals";
+import { formatNumber, ptsWord, slotForNow } from "../../../utils/goals";
 import { SAMPLE_FOOD_BASE64 } from "../../../constants/sampleFoodBase64";
 
 type Portion = "small" | "regular" | "large";
@@ -176,6 +179,7 @@ async function uriToBase64(uri: string): Promise<string> {
 const ScanFoodScreen = () => {
   const cameraRef = useRef<CameraView>(null);
   const insets = useSafeAreaInsets();
+  const displayMode = useDisplayStore((s) => s.displayMode);
   const { width: windowWidth } = useWindowDimensions();
   const [permission, requestPermission] = useCameraPermissions();
   const [image, setImage] = useState<PickedImage | null>(null);
@@ -366,6 +370,7 @@ const ScanFoodScreen = () => {
       setResult(obj);
       trackMixpanelEvent(analyticsEvents.scanSucceeded, {
         points: obj.points,
+        calories: obj.calories,
         confidence: obj.confidence,
         duration_ms: Date.now() - scanStartedAt,
       });
@@ -600,8 +605,10 @@ Return JSON only.
       estimatedGrams: food.estimatedGrams,
     });
     const confidence = Number(food?.confidence);
+    const calories = Number(food?.calories);
     return {
       points,
+      calories: Number.isFinite(calories) && calories > 0 ? Math.round(calories) : undefined,
       name: food?.name,
       description: food?.description,
       confidence: Number.isFinite(confidence) ? confidence : undefined,
@@ -1090,17 +1097,27 @@ Return JSON only.
     return Math.max(0, Math.round(base * multiplier));
   };
 
+  // Kcal skalas med samma portionsfaktor som poängen
+  const getPortionCalories = (): number | undefined => {
+    const base = Number(result?.calories);
+    if (!Number.isFinite(base) || base <= 0) return undefined;
+    const multiplier = PORTIONS.find((p) => p.key === portion)?.multiplier ?? 1;
+    return Math.round(base * multiplier);
+  };
+
   const handleAddToDiet = async () => {
     if (correcting) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const portionPoints = getPortionPoints();
+    const portionCalories = getPortionCalories();
 
     const payload = {
       id: "5",
       type: "scanned",
       title: result.name,
       points: portionPoints,
+      ...(portionCalories !== undefined ? { calories: portionCalories } : {}),
     };
 
 
@@ -1118,7 +1135,11 @@ Return JSON only.
       trackMealLogged({ method: "scan", points: Number(portionPoints), slot, corrected: !!correctedWith });
       setTodayDiet([...todayDiet, payload]);
       addToDiet(user?.email, payload);
-      showToast(`${slot} added · ${portionPoints} ${ptsWord(Number(portionPoints))}`);
+      showToast(
+        displayMode === "kcal" && portionCalories !== undefined
+          ? `${slot} added · ${portionCalories} kcal`
+          : `${slot} added · ${portionPoints} ${ptsWord(Number(portionPoints))}`,
+      );
       void maybeAskForStoreReview("meal_logged");
       if (route.params?.fromFirstDayGuide) {
         navigation.navigate("FirstDayGuide", { mealLogged: true });
@@ -1260,7 +1281,12 @@ Return JSON only.
     const headline = pointsFinite ? getResultHeadline(points) : "Looks tasty";
     const total = todayProgress?.points?.total ?? 0;
     const used = todayProgress?.points?.used ?? 0;
-    const leftAfter = total - used - (pointsFinite ? points : 0);
+    const mealKcal = getPortionCalories();
+    // Läge "kcal": budget och kvar räknas i kcal (budget = poäng × 100)
+    const kcalMode = displayMode === "kcal" && mealKcal !== undefined;
+    const leftAfter = kcalMode
+      ? kcalBudget(total) - sumKcal(todayDiet) - mealKcal
+      : total - used - (pointsFinite ? points : 0);
     const overAfter = leftAfter < 0;
     const cheer = overAfter
       ? "Logged. Honest days count too, and tomorrow starts fresh."
@@ -1331,20 +1357,15 @@ Return JSON only.
             </View>
 
             <View style={{ marginTop: 20, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-              <View>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                  <Text style={{ ...typography.displayNumeric, fontSize: 56, lineHeight: 62, color: colors.goals.eat }}>
-                    {pointsFinite ? points : portionPoints}
-                  </Text>
-                  <Text style={{ ...typography.cardTitle, fontSize: 17, color: colors.goals.eat }}>
-                    {points === 1 ? "point" : "points"}
-                  </Text>
-                </View>
-                <Text style={{ ...typography.body, fontSize: 15, color: colors.goals.muted }}>this meal</Text>
-              </View>
+              <MealAmount
+                points={pointsFinite ? points : portionPoints}
+                calories={getPortionCalories()}
+                caption="this meal"
+              />
               <View style={{ alignItems: "flex-end" }}>
                 <Text style={{ ...typography.displayNumeric, fontSize: 34, lineHeight: 40, color: overAfter ? colors.goals.over : colors.text.primary }}>
-                  {overAfter ? -leftAfter : leftAfter}
+                  {formatNumber(overAfter ? -leftAfter : leftAfter)}
+                  {kcalMode ? <Text style={{ ...typography.cardTitle, fontSize: 15 }}> kcal</Text> : null}
                 </Text>
                 <Text style={{ ...typography.body, fontSize: 15, color: colors.goals.muted }}>
                   {overAfter ? "over today" : "left today"}
