@@ -1,5 +1,6 @@
 import { Text, View, ScrollView, TouchableOpacity } from "react-native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LinearGradient } from "expo-linear-gradient";
 import { MotiView } from "moti";
 import { ReduceMotion } from "react-native-reanimated";
 import { globalStyles } from "../../../constants/globalStyles";
@@ -13,9 +14,12 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import {
   NavigationProp,
   useFocusEffect,
+  useIsFocused,
   useNavigation,
 } from "@react-navigation/native";
 import * as haptics from "expo-haptics";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getDateKey } from "../../../utils/dateUtils";
 import useTodayProgressStore from "../../../stores/useTodayProgressStore";
 import useTodayDietStore from "../../../stores/useTodayDietStore";
 const currentYear = new Date().getFullYear()
@@ -34,6 +38,8 @@ import GoalRing from "../../../components/GoalRing";
 import ConnectHealthSheet from "../../../components/ConnectHealthSheet";
 import useHealthConnected from "../../../hooks/useHealthConnected";
 import {
+  BONUS_STEP_GOAL,
+  TRIPLE_STEP_GOAL,
   DayDoc,
   STEP_GOAL,
   buildWeek,
@@ -45,6 +51,8 @@ import {
 } from "../../../utils/goals";
 
 const CARD_RADIUS = 24;
+/** Datum (getDateKey) då 10 000-stegsfirandet och steps_10k_reached senast kördes – högst en gång per dag. */
+const STEPS_10K_CELEBRATED_KEY = "steps_10k_celebrated_date";
 const cardShadow = {
   shadowColor: colors.goals.dark,
   shadowOffset: { width: 0, height: 8 },
@@ -64,6 +72,8 @@ const HomeScreen = () => {
   const [days, setDays] = useState<DayDoc[]>([]);
   const [daysLoaded, setDaysLoaded] = useState(false);
   const rewardShownRef = useRef(false);
+  const isFocused = useIsFocused();
+  const [celebrate10k, setCelebrate10k] = useState(false);
 
   useEffect(() => {
     trackMixpanelEvent(analyticsEvents.homeViewed);    
@@ -137,6 +147,41 @@ const HomeScreen = () => {
   const mealsCount = todayDiet?.length ?? 0;
   const steps = todayProgress?.progress?.steps ?? todaySteps ?? 0;
   const moveDone = healthConnected && steps >= STEP_GOAL;
+  // Bonusvarv: 5 000 → 10 000 (grönt), sedan 10 000 → 15 000 (guld). Målet är fortfarande STEP_GOAL; det här är bara extra.
+  const doubleDone = healthConnected && steps >= BONUS_STEP_GOAL;
+  const tripleDone = healthConnected && steps >= TRIPLE_STEP_GOAL;
+  const lapFrom = doubleDone ? BONUS_STEP_GOAL : STEP_GOAL;
+  const lapTo = doubleDone ? TRIPLE_STEP_GOAL : BONUS_STEP_GOAL;
+  const bonusFill = moveDone ? Math.min((steps - lapFrom) / (lapTo - lapFrom), 1) * 100 : 0;
+  // Varvet under bonusvarvet, och bonusvarvet ovanpå
+  const baseLap = tripleDone ? colors.goals.goldLap : doubleDone ? colors.goals.bonusLap : colors.goals.moveLap;
+  const baseLapColor = tripleDone ? colors.goals.goldSolid : doubleDone ? colors.goals.bonusSolid : colors.goals.move;
+  const bonusLap = doubleDone ? colors.goals.goldLap : colors.goals.bonusLap;
+  const ringGlow = !moveDone ? undefined : doubleDone ? colors.goals.goldSolid : colors.goals.bonusSolid;
+
+  // 10 000 steg: haptik, kort firande och Mixpanel-event, högst en gång per dag.
+  // Väntar tills Home är i fokus så att det inte krockar med 5k-belöningen (MoveGoalReward).
+  useEffect(() => {
+    if (!doubleDone || !isFocused) return;
+    let cancelled = false;
+    (async () => {
+      const today = getDateKey();
+      try {
+        if ((await AsyncStorage.getItem(STEPS_10K_CELEBRATED_KEY)) === today) return;
+        await AsyncStorage.setItem(STEPS_10K_CELEBRATED_KEY, today);
+      } catch {
+        return;
+      }
+      if (cancelled) return;
+      trackMixpanelEvent(analyticsEvents.steps10kReached, { steps });
+      haptics.notificationAsync(haptics.NotificationFeedbackType.Success);
+      setCelebrate10k(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // steps behövs bara som event-egenskap; firandet styrs av doubleDone
+  }, [doubleDone, isFocused]);
   const stepsRem = Math.max(STEP_GOAL - steps, 0);
   const walkMin = Math.max(Math.ceil(stepsRem / 100), 1);
 
@@ -273,26 +318,79 @@ const HomeScreen = () => {
           <View style={{ flex: 1, alignItems: "center" }}>
             {healthConnected ? (
               <>
-                <GoalRing
-                  fill={(Math.min(steps / STEP_GOAL, 1)) * 100}
-                  color={colors.goals.moveRing}
-                  done={moveDone}
-                  doneColor={colors.goals.move}
+                <MotiView
+                  animate={{ scale: celebrate10k ? [1, 1.08, 0.98, 1] : 1 }}
+                  transition={{ type: "timing", duration: 260, reduceMotion: ReduceMotion.Never }}
+                  onDidAnimate={() => setCelebrate10k(false)}
                 >
-                  <Text style={{ ...typography.displayNumeric, fontSize: 26, lineHeight: 32, color: colors.text.primary }}>
-                    {formatNumber(steps)}
-                  </Text>
-                  <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                    {`of ${formatNumber(STEP_GOAL)} steps`}
-                  </Text>
-                </GoalRing>
+                  <GoalRing
+                    fill={(Math.min(steps / STEP_GOAL, 1)) * 100}
+                    color={moveDone ? baseLapColor : colors.goals.moveRing}
+                    gradient={baseLap}
+                    trackColor={colors.goals.moveTrack}
+                    width={12}
+                    done={moveDone}
+                    doneColor={baseLapColor}
+                    bonusFill={bonusFill}
+                    bonusColors={bonusLap}
+                    glowColor={ringGlow}
+                  >
+                    <Text style={{ ...typography.displayNumeric, fontSize: steps >= BONUS_STEP_GOAL ? 22 : 26, lineHeight: 32, color: colors.text.primary }}>
+                      {formatNumber(steps)}
+                    </Text>
+                    <Text style={{ ...typography.small, color: colors.goals.muted }}>
+                      {moveDone ? `/ ${formatNumber(lapTo)}` : `of ${formatNumber(STEP_GOAL)} steps`}
+                    </Text>
+                  </GoalRing>
+                </MotiView>
                 <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.goals.moveRing }} />
                   <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.text.primary }}>Move daily</Text>
                 </View>
-                <Text style={{ ...typography.bodySemiBold, color: colors.goals.move, marginTop: 2 }}>
-                  {stepsStatusFor(steps)}
-                </Text>
+                {doubleDone ? (
+                  <MotiView
+                    from={{ opacity: 0, scale: 0.6 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ type: "spring", damping: 12, delay: 700, reduceMotion: ReduceMotion.Never }}
+                    style={{
+                      marginTop: 4,
+                      shadowColor: colors.goals.goldSolid,
+                      shadowOpacity: 0.35,
+                      shadowRadius: 6,
+                      shadowOffset: { width: 0, height: 2 },
+                    }}
+                  >
+                    <LinearGradient
+                      colors={colors.goals.goldBadge as [string, string]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 3,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: colors.goals.goldBadgeBorder,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                    <Ionicons name="trophy" size={12} color={colors.goals.goldText} />
+                    <Text style={{ ...typography.captionSemiBold, color: colors.goals.goldText }}>
+                      {tripleDone ? "Triple goal" : "Double goal"}
+                    </Text>
+                    </LinearGradient>
+                  </MotiView>
+                ) : (
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={{ ...typography.bodySemiBold, color: colors.goals.move, marginTop: 2, alignSelf: "stretch", textAlign: "center" }}
+                  >
+                    {stepsStatusFor(steps)}
+                  </Text>
+                )}
               </>
             ) : (
               <>

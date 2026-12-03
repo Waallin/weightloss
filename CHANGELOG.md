@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Step ring with bonus laps. 5,000 is still the daily goal: wins, streaks and `completion.steps` are unchanged (`BONUS_STEP_GOAL = 10000`, `TRIPLE_STEP_GOAL = 15000` in `utils/goals.ts`)
+  - 0 → 5,000: indigo → lavender. At 5,000 the ring is full, gets a check and says "Goal reached · bonus lap on"
+  - 5,000 → 10,000: a second lap in emerald → mint on top, with a soft shadow at the tip so you see it go over itself. The ring shows "7,240 / 10,000"
+  - 10,000 → 15,000: the ring is fully green and a third lap in metallic gold starts ("13,500 / 15,000"), with a gold "Double goal" badge
+  - 15,000+: the whole ring is gold and the badge says "Triple goal"
+- At 10,000 steps: a success haptic and a short pulse of the ring, at most once a day (waits until Home is in focus so it doesn't clash with the 5,000 reward)
+- Premium look for the step ring: every lap is an angular gradient, darkest at the start and lightest at the tip (`colors.goals.moveLap`/`bonusLap`/`goldLap`), thicker ring, tinted track, a coloured glow once the goal is reached, gradient check badge and a gradient gold pill. The Eat ring and the friend rings are unchanged
+- Mixpanel: `steps_10k_reached` (`steps`, once a day)
 - Preferences: "Show food as" with three modes, saved on the device like height/weight units:
   - **Both** (default): points as the big number and "≈ 640 kcal" in small grey text under them, on the scan and barcode results and on the home screen meal rows
   - **Points**: points only, as before
