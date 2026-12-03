@@ -295,11 +295,15 @@ const HomeScreen = () => {
                 >
                   <GoalRing
                     fill={(Math.min(steps / STEP_GOAL, 1)) * 100}
-                    color={moveDone ? colors.goals.move : colors.goals.moveRing}
+                    color={doubleDone ? colors.goals.goldStart : moveDone ? colors.goals.move : colors.goals.moveRing}
                     done={moveDone}
-                    doneColor={doubleDone ? colors.goals.bonusEnd : colors.goals.move}
+                    doneColor={doubleDone ? colors.goals.goldStart : colors.goals.move}
                     bonusFill={bonusFill}
-                    bonusColors={[colors.goals.bonusStart, colors.goals.bonusEnd]}
+                    bonusColors={
+                      doubleDone
+                        ? [colors.goals.goldStart, colors.goals.goldEnd]
+                        : [colors.goals.bonusStart, colors.goals.bonusEnd]
+                    }
                   >
                     <Text style={{ ...typography.displayNumeric, fontSize: steps >= BONUS_STEP_GOAL ? 22 : 26, lineHeight: 32, color: colors.text.primary }}>
                       {formatNumber(steps)}
@@ -323,14 +327,14 @@ const HomeScreen = () => {
                       paddingHorizontal: 10,
                       paddingVertical: 3,
                       borderRadius: 999,
-                      backgroundColor: colors.goals.bonusEnd,
+                      backgroundColor: colors.goals.goldBadge,
                       flexDirection: "row",
                       alignItems: "center",
                       gap: 4,
                     }}
                   >
-                    <Ionicons name="flash" size={12} color={colors.ui.white} />
-                    <Text style={{ ...typography.captionSemiBold, color: colors.ui.white }}>Double goal</Text>
+                    <Ionicons name="trophy" size={12} color={colors.goals.goldText} />
+                    <Text style={{ ...typography.captionSemiBold, color: colors.goals.goldText }}>Double goal</Text>
                   </MotiView>
                 ) : (
                   <Text

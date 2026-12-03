@@ -82,9 +82,14 @@ export const colors = {
     moveRing: "#6C5CE7",
     moveSoft: "#EEEBFD",
     moveSoftBorder: "#C9C3F2",
-    /** Bonusvarv 5 000 → 10 000 steg: gradient lila → magenta, ljusast i spetsen */
+    /** Bonusvarv 5 000 → 10 000 steg: gradient lila → klargrön, ljusast i spetsen (ljusare än matringens grön) */
     bonusStart: "#6C5CE7",
-    bonusEnd: "#FF3D9A",
+    bonusEnd: "#2EE88A",
+    /** 10 000 steg: hela ringen blir guld */
+    goldStart: "#E8A200",
+    goldEnd: "#FFD84D",
+    goldBadge: "#FFC83D",
+    goldText: "#4A3300",
     over: "#B26A00",
     overRing: "#E8A33D",
     ringTrack: "#ECECEF",
