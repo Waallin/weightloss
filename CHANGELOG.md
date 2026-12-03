@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Steps bonus lap: once 5,000 steps is reached the Move ring turns dark violet and says "Goal reached · bonus lap on". From 5,000 to 10,000 a second lap is drawn on top, solid bright green (`colors.goals.bonusStart`/`bonusEnd`, lighter than the Eat ring green), with a small shadow at the tip so you can see it keeps going. The ring shows "7,240 / 10,000". 5,000 is still the daily goal: wins, streaks and `completion.steps` are unchanged (`BONUS_STEP_GOAL = 10000` in `utils/goals.ts`)
-- Premium step ring: each lap is an angular gradient (darkest at the start, lightest at the tip): indigo → lavender up to 5,000, emerald → mint up to 10,000, metallic gold up to 15,000 (`colors.goals.moveLap`/`bonusLap`/`goldLap`). Thicker ring, soft tinted track, a coloured glow once the goal is reached, a two-layer shadow at the tip, gradient check badge and gradient gold "Double goal"/"Triple goal" pill. The Eat ring and the friend rings keep the plain ring
-- At 10,000 steps the ring is fully green and a third lap starts in gold (`colors.goals.goldStart`/`goldEnd`) toward 15,000 ("13,500 / 15,000", `TRIPLE_STEP_GOAL` in `utils/goals.ts`). At 15,000 the whole ring is gold and the badge says "Triple goal". The 10,000 mark gives a gold "Double goal" badge, a success haptic and a short pulse of the ring, at most once a day
-- Mixpanel: `steps_10k_reached` (once a day)
+- Step ring with bonus laps. 5,000 is still the daily goal: wins, streaks and `completion.steps` are unchanged (`BONUS_STEP_GOAL = 10000`, `TRIPLE_STEP_GOAL = 15000` in `utils/goals.ts`)
+  - 0 → 5,000: indigo → lavender. At 5,000 the ring is full, gets a check and says "Goal reached · bonus lap on"
+  - 5,000 → 10,000: a second lap in emerald → mint on top, with a soft shadow at the tip so you see it go over itself. The ring shows "7,240 / 10,000"
+  - 10,000 → 15,000: the ring is fully green and a third lap in metallic gold starts ("13,500 / 15,000"), with a gold "Double goal" badge
+  - 15,000+: the whole ring is gold and the badge says "Triple goal"
+- At 10,000 steps: a success haptic and a short pulse of the ring, at most once a day (waits until Home is in focus so it doesn't clash with the 5,000 reward)
+- Premium look for the step ring: every lap is an angular gradient, darkest at the start and lightest at the tip (`colors.goals.moveLap`/`bonusLap`/`goldLap`), thicker ring, tinted track, a coloured glow once the goal is reached, gradient check badge and a gradient gold pill. The Eat ring and the friend rings are unchanged
+- Mixpanel: `steps_10k_reached` (`steps`, once a day)
 
 ## [1.3.4] 2026-12-01
 
