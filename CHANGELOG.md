@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+- Calories next to points: the scan and barcode results show "≈ 640 kcal · this meal" in small grey text under the points, and each meal on the home screen shows "≈ 320 kcal" under its points. Scanned meals now save `calories` (scaled by the Small/Regular/Large portion) like barcode, manual and recipe entries already did
+- Preferences: "Show calories first" switch (off by default, saved on the device like height/weight units). On: kcal is the big number and points the small one on the scan and barcode results and on the home screen meal rows; the Eat smart ring shows kcal eaten today with points left underneath ("pts left today" on the results). The points budget is unchanged
+- Mixpanel: `kcal_mode_toggled` with `enabled`, people property `kcal_mode`
+
 ## [1.3.4] 2026-12-01
 
 ### Added

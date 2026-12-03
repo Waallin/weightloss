@@ -75,6 +75,7 @@ export const analyticsEvents = {
   notificationOpened: "notification_opened",
   offerCodeOpened: "offer_code_opened",
   notificationSettingsChanged: "notification_settings_changed",
+  kcalModeToggled: "kcal_mode_toggled",
   returnedAfterSignup: "returned_after_signup",
   accountDeleted: "account_deleted",
   feedbackViewed: "feedback_viewed",

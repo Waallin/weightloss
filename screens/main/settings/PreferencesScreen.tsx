@@ -12,7 +12,10 @@ import GoBackHeaderComponent from "../../../components/GoBackHeaderComponent";
 import UnitToggle from "../../../components/UnitToggle";
 import useUnitsStore from "../../../stores/useUnitsStore";
 import { colors } from "../../../constants/colors";
-import { typography } from "../../../constants/texts";
+import { kcalLabels, typography } from "../../../constants/texts";
+import useDisplayStore from "../../../stores/useDisplayStore";
+import { trackMixpanelEvent, setMixpanelPeopleProperty } from "../../../services/mixpanel";
+import { analyticsEvents } from "../../../constants/analytics";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
 const PreferencesScreen = () => {
@@ -31,6 +34,13 @@ const PreferencesScreen = () => {
   };
   const { heightUnit, weightUnit, setHeightUnit, setWeightUnit } =
     useUnitsStore();
+  const { kcalPrimary, setKcalPrimary } = useDisplayStore();
+
+  const handleKcalPrimaryChange = (enabled: boolean) => {
+    setKcalPrimary(enabled);
+    trackMixpanelEvent(analyticsEvents.kcalModeToggled, { enabled });
+    setMixpanelPeopleProperty("kcal_mode", enabled);
+  };
 
   const renderUnitRow = ({
     title,
@@ -102,6 +112,13 @@ const PreferencesScreen = () => {
           icon="gift-outline"
           value={offersEnabled}
           onValueChange={handleOffersChange}
+        />
+        <SwitchItem
+          title={kcalLabels.settingTitle}
+          description={kcalLabels.settingDescription}
+          icon="fire"
+          value={kcalPrimary}
+          onValueChange={handleKcalPrimaryChange}
         />
         {renderUnitRow({
           title: "Height",

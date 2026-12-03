@@ -4,7 +4,9 @@ import { MotiView } from "moti";
 import { ReduceMotion } from "react-native-reanimated";
 import { globalStyles } from "../../../constants/globalStyles";
 import { colors } from "../../../constants/colors";
-import { typography } from "../../../constants/texts";
+import { kcalLabels, typography } from "../../../constants/texts";
+import useDisplayStore from "../../../stores/useDisplayStore";
+import { validKcal } from "../../../components/MealAmount";
 import { spacing } from "../../../constants/spacing";
 import { Ionicons } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -125,6 +127,12 @@ const HomeScreen = () => {
   const left = total - used;
   const over = left < 0;
   const mealsCount = todayDiet?.length ?? 0;
+  const kcalPrimary = useDisplayStore((s) => s.kcalPrimary);
+  // Kcal från dagens loggade mat. Rader utan kcal (t.ex. äldre skanningar) räknas inte med.
+  const kcalToday = (todayDiet ?? []).reduce(
+    (sum: number, entry: any) => sum + (validKcal(entry?.calories) ?? 0),
+    0,
+  );
   const steps = todayProgress?.progress?.steps ?? todaySteps ?? 0;
   const moveDone = healthConnected && steps >= STEP_GOAL;
   const stepsRem = Math.max(STEP_GOAL - steps, 0);
@@ -236,12 +244,26 @@ const HomeScreen = () => {
         <View style={{ flexDirection: "row", marginTop: 14, gap: spacing.sm }}>
           <View style={{ flex: 1, alignItems: "center" }}>
             <GoalRing fill={eatFill} color={over ? colors.goals.overRing : colors.goals.eatRing}>
-              <Text style={{ ...typography.displayNumeric, fontSize: 30, lineHeight: 34, color: over ? colors.goals.over : colors.text.primary }}>
-                {over ? -left : left}
-              </Text>
-              <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                {over ? "over budget" : `left of ${total}`}
-              </Text>
+              {kcalPrimary ? (
+                <>
+                  <Text style={{ ...typography.displayNumeric, fontSize: 26, lineHeight: 32, color: colors.text.primary }}>
+                    {formatNumber(kcalToday)}
+                  </Text>
+                  <Text style={{ ...typography.small, color: colors.goals.muted }}>{kcalLabels.eatenToday}</Text>
+                  <Text style={{ ...typography.small, fontSize: 11, color: over ? colors.goals.over : colors.goals.muted }}>
+                    {over ? `${-left} ${ptsWord(left)} over` : `${left} ${ptsWord(left)} left`}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text style={{ ...typography.displayNumeric, fontSize: 30, lineHeight: 34, color: over ? colors.goals.over : colors.text.primary }}>
+                    {over ? -left : left}
+                  </Text>
+                  <Text style={{ ...typography.small, color: colors.goals.muted }}>
+                    {over ? "over budget" : `left of ${total}`}
+                  </Text>
+                </>
+              )}
             </GoalRing>
             <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.goals.eatRing }} />
@@ -439,6 +461,9 @@ const HomeScreen = () => {
           ) : (
             todayDiet.map((entry: any, index: number) => {
               const pts = Number(entry?.points ?? 0);
+              const kcal = validKcal(entry?.calories);
+              const ptsText = Number.isFinite(pts) ? `${pts} ${ptsWord(pts)}` : entry?.points;
+              const kcalBig = kcalPrimary && kcal !== null;
               return (
                 <View
                   key={`${entry?.sourceId ?? "row"}-${index}`}
@@ -454,9 +479,16 @@ const HomeScreen = () => {
                   <Text numberOfLines={1} style={{ flex: 1, ...typography.cardTitle, fontSize: 15, color: colors.text.primary }}>
                     {entry?.title}
                   </Text>
-                  <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.goals.eat }}>
-                    {Number.isFinite(pts) ? `${pts} ${ptsWord(pts)}` : entry?.points}
-                  </Text>
+                  <View style={{ alignItems: "flex-end" }}>
+                    <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.goals.eat }}>
+                      {kcalBig ? `${kcal} ${kcalLabels.unit}` : ptsText}
+                    </Text>
+                    {kcal !== null ? (
+                      <Text style={{ ...typography.small, fontSize: 12, color: colors.goals.muted }}>
+                        {kcalBig ? ptsText : kcalLabels.approx(kcal)}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
               );
             })

@@ -1,3 +1,5 @@
+import MealAmount from "../../../components/MealAmount";
+import useDisplayStore from "../../../stores/useDisplayStore";
 import {
   Text,
   View,
@@ -176,6 +178,7 @@ async function uriToBase64(uri: string): Promise<string> {
 const ScanFoodScreen = () => {
   const cameraRef = useRef<CameraView>(null);
   const insets = useSafeAreaInsets();
+  const kcalPrimary = useDisplayStore((s) => s.kcalPrimary);
   const { width: windowWidth } = useWindowDimensions();
   const [permission, requestPermission] = useCameraPermissions();
   const [image, setImage] = useState<PickedImage | null>(null);
@@ -366,6 +369,7 @@ const ScanFoodScreen = () => {
       setResult(obj);
       trackMixpanelEvent(analyticsEvents.scanSucceeded, {
         points: obj.points,
+        calories: obj.calories,
         confidence: obj.confidence,
         duration_ms: Date.now() - scanStartedAt,
       });
@@ -600,8 +604,10 @@ Return JSON only.
       estimatedGrams: food.estimatedGrams,
     });
     const confidence = Number(food?.confidence);
+    const calories = Number(food?.calories);
     return {
       points,
+      calories: Number.isFinite(calories) && calories > 0 ? Math.round(calories) : undefined,
       name: food?.name,
       description: food?.description,
       confidence: Number.isFinite(confidence) ? confidence : undefined,
@@ -1090,17 +1096,27 @@ Return JSON only.
     return Math.max(0, Math.round(base * multiplier));
   };
 
+  // Kcal skalas med samma portionsfaktor som poängen
+  const getPortionCalories = (): number | undefined => {
+    const base = Number(result?.calories);
+    if (!Number.isFinite(base) || base <= 0) return undefined;
+    const multiplier = PORTIONS.find((p) => p.key === portion)?.multiplier ?? 1;
+    return Math.round(base * multiplier);
+  };
+
   const handleAddToDiet = async () => {
     if (correcting) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const portionPoints = getPortionPoints();
+    const portionCalories = getPortionCalories();
 
     const payload = {
       id: "5",
       type: "scanned",
       title: result.name,
       points: portionPoints,
+      ...(portionCalories !== undefined ? { calories: portionCalories } : {}),
     };
 
 
@@ -1331,23 +1347,19 @@ Return JSON only.
             </View>
 
             <View style={{ marginTop: 20, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-              <View>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                  <Text style={{ ...typography.displayNumeric, fontSize: 56, lineHeight: 62, color: colors.goals.eat }}>
-                    {pointsFinite ? points : portionPoints}
-                  </Text>
-                  <Text style={{ ...typography.cardTitle, fontSize: 17, color: colors.goals.eat }}>
-                    {points === 1 ? "point" : "points"}
-                  </Text>
-                </View>
-                <Text style={{ ...typography.body, fontSize: 15, color: colors.goals.muted }}>this meal</Text>
-              </View>
+              <MealAmount
+                points={pointsFinite ? points : portionPoints}
+                calories={getPortionCalories()}
+                caption="this meal"
+              />
               <View style={{ alignItems: "flex-end" }}>
                 <Text style={{ ...typography.displayNumeric, fontSize: 34, lineHeight: 40, color: overAfter ? colors.goals.over : colors.text.primary }}>
                   {overAfter ? -leftAfter : leftAfter}
                 </Text>
                 <Text style={{ ...typography.body, fontSize: 15, color: colors.goals.muted }}>
-                  {overAfter ? "over today" : "left today"}
+                  {kcalPrimary
+                    ? overAfter ? "pts over today" : "pts left today"
+                    : overAfter ? "over today" : "left today"}
                 </Text>
               </View>
             </View>

@@ -1,3 +1,5 @@
+import MealAmount from "../../../components/MealAmount";
+import useDisplayStore from "../../../stores/useDisplayStore";
 import {
   ActivityIndicator,
   Image,
@@ -86,6 +88,7 @@ function Corner({ top, left }: { top?: boolean; left?: boolean }) {
 
 const BarcodeScanScreen = () => {
   const insets = useSafeAreaInsets();
+  const kcalPrimary = useDisplayStore((s) => s.kcalPrimary);
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "BarcodeScanScreen">>();
   const [permission, requestPermission] = useCameraPermissions();
@@ -520,7 +523,7 @@ const BarcodeScanScreen = () => {
   const renderResult = (product: BarcodeProduct) => {
     const options = portionOptions(product);
     const grams = gramsFor(product);
-    const { points } = pointsForGrams(product, grams);
+    const { points, calories } = pointsForGrams(product, grams);
     const total = todayProgress?.points?.total ?? 0;
     const used = todayProgress?.points?.used ?? 0;
     const leftAfter = total - used - points;
@@ -599,25 +602,15 @@ const BarcodeScanScreen = () => {
             </View>
 
             <View style={{ marginTop: 20, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-              <View>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                  <Text style={{ ...typography.displayNumeric, fontSize: 56, lineHeight: 62, color: colors.goals.eat }}>
-                    {points}
-                  </Text>
-                  <Text style={{ ...typography.cardTitle, fontSize: 17, color: colors.goals.eat }}>
-                    {points === 1 ? "point" : "points"}
-                  </Text>
-                </View>
-                <Text style={{ ...typography.body, fontSize: 15, color: colors.goals.muted }}>
-                  {Math.round(grams)} g
-                </Text>
-              </View>
+              <MealAmount points={points} calories={calories} caption={`${Math.round(grams)} g`} />
               <View style={{ alignItems: "flex-end" }}>
                 <Text style={{ ...typography.displayNumeric, fontSize: 34, lineHeight: 40, color: overAfter ? colors.goals.over : colors.text.primary }}>
                   {overAfter ? -leftAfter : leftAfter}
                 </Text>
                 <Text style={{ ...typography.body, fontSize: 15, color: colors.goals.muted }}>
-                  {overAfter ? "over today" : "left today"}
+                  {kcalPrimary
+                    ? overAfter ? "pts over today" : "pts left today"
+                    : overAfter ? "over today" : "left today"}
                 </Text>
               </View>
             </View>

@@ -291,6 +291,18 @@ export const dietLabels = {
   heroMicrocopyFallback: "Keep it up!",
 } as const;
 
+/** Kcal visas i liten text under poängen, eller som huvudvärde om användaren valt det i Preferences */
+export const kcalLabels = {
+  unit: "kcal",
+  /** Liten, nedtonad rad: "≈ 420 kcal" */
+  approx: (kcal: number) => `≈ ${kcal} kcal`,
+  /** Liten rad under kcal när kcal är huvudvärde: "8 points" */
+  points: (points: number) => `${points} ${Math.abs(points) === 1 ? "point" : "points"}`,
+  eatenToday: "kcal today",
+  settingTitle: "Show calories first",
+  settingDescription: "Show kcal as the big number and points in small text",
+} as const;
+
 export const dietFoodSearchPlaceholder =
   'Search food and recipes, e.g. "banana"' as const;
 
