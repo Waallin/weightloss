@@ -1,5 +1,6 @@
 import { Text, View, ScrollView, TouchableOpacity } from "react-native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LinearGradient } from "expo-linear-gradient";
 import { MotiView } from "moti";
 import { ReduceMotion } from "react-native-reanimated";
 import { globalStyles } from "../../../constants/globalStyles";
@@ -142,8 +143,11 @@ const HomeScreen = () => {
   const lapFrom = doubleDone ? BONUS_STEP_GOAL : STEP_GOAL;
   const lapTo = doubleDone ? TRIPLE_STEP_GOAL : BONUS_STEP_GOAL;
   const bonusFill = moveDone ? Math.min((steps - lapFrom) / (lapTo - lapFrom), 1) * 100 : 0;
-  // Färgen på det varv som ligger under bonusvarvet
-  const baseLapColor = tripleDone ? colors.goals.goldStart : doubleDone ? colors.goals.bonusStart : colors.goals.move;
+  // Varvet under bonusvarvet, och bonusvarvet ovanpå
+  const baseLap = tripleDone ? colors.goals.goldLap : doubleDone ? colors.goals.bonusLap : colors.goals.moveLap;
+  const baseLapColor = tripleDone ? colors.goals.goldSolid : doubleDone ? colors.goals.bonusSolid : colors.goals.move;
+  const bonusLap = doubleDone ? colors.goals.goldLap : colors.goals.bonusLap;
+  const ringGlow = !moveDone ? undefined : doubleDone ? colors.goals.goldSolid : colors.goals.bonusSolid;
 
   // 10 000 steg: haptik, kort firande och Mixpanel-event, högst en gång per dag.
   // Väntar tills Home är i fokus så att det inte krockar med 5k-belöningen (MoveGoalReward).
@@ -302,14 +306,14 @@ const HomeScreen = () => {
                   <GoalRing
                     fill={(Math.min(steps / STEP_GOAL, 1)) * 100}
                     color={moveDone ? baseLapColor : colors.goals.moveRing}
+                    gradient={baseLap}
+                    trackColor={colors.goals.moveTrack}
+                    width={12}
                     done={moveDone}
                     doneColor={baseLapColor}
                     bonusFill={bonusFill}
-                    bonusColors={
-                      doubleDone
-                        ? [colors.goals.goldStart, colors.goals.goldEnd]
-                        : [colors.goals.bonusStart, colors.goals.bonusEnd]
-                    }
+                    bonusColors={bonusLap}
+                    glowColor={ringGlow}
                   >
                     <Text style={{ ...typography.displayNumeric, fontSize: steps >= BONUS_STEP_GOAL ? 22 : 26, lineHeight: 32, color: colors.text.primary }}>
                       {formatNumber(steps)}
@@ -330,19 +334,32 @@ const HomeScreen = () => {
                     transition={{ type: "spring", damping: 12, delay: 700, reduceMotion: ReduceMotion.Never }}
                     style={{
                       marginTop: 4,
-                      paddingHorizontal: 10,
-                      paddingVertical: 3,
-                      borderRadius: 999,
-                      backgroundColor: colors.goals.goldBadge,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 4,
+                      shadowColor: colors.goals.goldSolid,
+                      shadowOpacity: 0.35,
+                      shadowRadius: 6,
+                      shadowOffset: { width: 0, height: 2 },
                     }}
                   >
+                    <LinearGradient
+                      colors={colors.goals.goldBadge as [string, string]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 3,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: colors.goals.goldBadgeBorder,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
                     <Ionicons name="trophy" size={12} color={colors.goals.goldText} />
                     <Text style={{ ...typography.captionSemiBold, color: colors.goals.goldText }}>
                       {tripleDone ? "Triple goal" : "Double goal"}
                     </Text>
+                    </LinearGradient>
                   </MotiView>
                 ) : (
                   <Text

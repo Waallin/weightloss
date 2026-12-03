@@ -82,14 +82,20 @@ export const colors = {
     moveRing: "#6C5CE7",
     moveSoft: "#EEEBFD",
     moveSoftBorder: "#C9C3F2",
-    /** Bonusvarv 5 000 → 10 000 steg: helfärgad klargrön (ljusare än matringens grön) */
-    bonusStart: "#2EE88A",
-    bonusEnd: "#2EE88A",
-    /** 10 000 steg: hela ringen blir guld */
-    goldStart: "#F2B300",
-    goldEnd: "#F2B300",
-    goldBadge: "#FFC83D",
-    goldText: "#4A3300",
+    /** Stegringen, premium: vinkel-gradienter från start (mörkast) till spets (ljusast). */
+    /** Varv 1, 0 → 5 000: djup indigo → ljus lavendel */
+    moveLap: ["#3F2FC2", "#6D5CF0", "#A99BFF"],
+    moveTrack: "#ECEAF7",
+    /** Varv 2, 5 000 → 10 000: djup smaragd → klar mint */
+    bonusLap: ["#049A72", "#16CC93", "#6FF0BE"],
+    bonusSolid: "#0FB989",
+    /** Varv 3, 10 000 → 15 000: metalliskt guld (mörk brons → guld → ljus glans → varm guld i spetsen) */
+    goldLap: ["#A86B0C", "#DFA21E", "#FFDC7A", "#F4BC3A"],
+    goldSolid: "#E0A21E",
+    /** Bricka "Double goal" / "Triple goal" */
+    goldBadge: ["#FFE7A3", "#F5C24A"],
+    goldBadgeBorder: "#EDB63C",
+    goldText: "#5A3B00",
     over: "#B26A00",
     overRing: "#E8A33D",
     ringTrack: "#ECECEF",
