@@ -73,7 +73,9 @@ const BonusLap: React.FC<{
         <Path key={i} d={s.d} stroke={s.color} strokeWidth={width} strokeLinecap="butt" fill="none" />
       ))}
       <Circle cx={c} cy={c - r} r={capR} fill={start} />
-      <Circle cx={shadow.x} cy={shadow.y} r={capR + 1.5} fill="#1B1340" opacity={0.18} />
+      {progress < 1 ? (
+        <Circle cx={shadow.x} cy={shadow.y} r={capR + 1.5} fill="#1B1340" opacity={0.18} />
+      ) : null}
       <Circle cx={tip.x} cy={tip.y} r={capR} fill={end} />
     </Svg>
   );

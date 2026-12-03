@@ -36,6 +36,7 @@ import ConnectHealthSheet from "../../../components/ConnectHealthSheet";
 import useHealthConnected from "../../../hooks/useHealthConnected";
 import {
   BONUS_STEP_GOAL,
+  TRIPLE_STEP_GOAL,
   DayDoc,
   STEP_GOAL,
   buildWeek,
@@ -135,9 +136,14 @@ const HomeScreen = () => {
   const mealsCount = todayDiet?.length ?? 0;
   const steps = todayProgress?.progress?.steps ?? todaySteps ?? 0;
   const moveDone = healthConnected && steps >= STEP_GOAL;
-  // Bonusvarvet 5 000 → 10 000. Målet är fortfarande STEP_GOAL; det här är bara extra.
-  const bonusFill = moveDone ? Math.min((steps - STEP_GOAL) / (BONUS_STEP_GOAL - STEP_GOAL), 1) * 100 : 0;
+  // Bonusvarv: 5 000 → 10 000 (grönt), sedan 10 000 → 15 000 (guld). Målet är fortfarande STEP_GOAL; det här är bara extra.
   const doubleDone = healthConnected && steps >= BONUS_STEP_GOAL;
+  const tripleDone = healthConnected && steps >= TRIPLE_STEP_GOAL;
+  const lapFrom = doubleDone ? BONUS_STEP_GOAL : STEP_GOAL;
+  const lapTo = doubleDone ? TRIPLE_STEP_GOAL : BONUS_STEP_GOAL;
+  const bonusFill = moveDone ? Math.min((steps - lapFrom) / (lapTo - lapFrom), 1) * 100 : 0;
+  // Färgen på det varv som ligger under bonusvarvet
+  const baseLapColor = tripleDone ? colors.goals.goldStart : doubleDone ? colors.goals.bonusStart : colors.goals.move;
 
   // 10 000 steg: haptik, kort firande och Mixpanel-event, högst en gång per dag.
   // Väntar tills Home är i fokus så att det inte krockar med 5k-belöningen (MoveGoalReward).
@@ -295,9 +301,9 @@ const HomeScreen = () => {
                 >
                   <GoalRing
                     fill={(Math.min(steps / STEP_GOAL, 1)) * 100}
-                    color={doubleDone ? colors.goals.goldStart : moveDone ? colors.goals.move : colors.goals.moveRing}
+                    color={moveDone ? baseLapColor : colors.goals.moveRing}
                     done={moveDone}
-                    doneColor={doubleDone ? colors.goals.goldStart : colors.goals.move}
+                    doneColor={baseLapColor}
                     bonusFill={bonusFill}
                     bonusColors={
                       doubleDone
@@ -309,7 +315,7 @@ const HomeScreen = () => {
                       {formatNumber(steps)}
                     </Text>
                     <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                      {moveDone ? `/ ${formatNumber(BONUS_STEP_GOAL)}` : `of ${formatNumber(STEP_GOAL)} steps`}
+                      {moveDone ? `/ ${formatNumber(lapTo)}` : `of ${formatNumber(STEP_GOAL)} steps`}
                     </Text>
                   </GoalRing>
                 </MotiView>
@@ -334,7 +340,9 @@ const HomeScreen = () => {
                     }}
                   >
                     <Ionicons name="trophy" size={12} color={colors.goals.goldText} />
-                    <Text style={{ ...typography.captionSemiBold, color: colors.goals.goldText }}>Double goal</Text>
+                    <Text style={{ ...typography.captionSemiBold, color: colors.goals.goldText }}>
+                      {tripleDone ? "Triple goal" : "Double goal"}
+                    </Text>
                   </MotiView>
                 ) : (
                   <Text
