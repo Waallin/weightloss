@@ -30,6 +30,7 @@ export const analyticsEvents = {
   firstDayGuideCompleted: "first_day_guide_completed",
   waterLogged: "water_logged",
   stepsGoalCompleted: "steps_goal_completed",
+  steps10kReached: "steps_10k_reached",
   storeReviewRequested: "store_review_requested",
   pointsGoalCompleted: "points_goal_completed",
 

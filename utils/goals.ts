@@ -3,6 +3,8 @@ import { STREAK_STEP_GOAL } from "./streak";
 
 /** Samma mål som vänernas steg-streak (utils/streak.ts). */
 export const STEP_GOAL = STREAK_STEP_GOAL;
+/** Bonusvarv på stegringen. Bara en bonus: dagens mål (wins, streak, completion.steps) är fortfarande STEP_GOAL. */
+export const BONUS_STEP_GOAL = 10000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -37,7 +39,8 @@ export const slotForNow = (date = new Date()): MealSlot => {
 };
 
 export const stepsStatusFor = (steps: number) => {
-  if (steps >= STEP_GOAL) return "Goal reached";
+  if (steps >= BONUS_STEP_GOAL) return "Double goal";
+  if (steps >= STEP_GOAL) return "Goal reached · bonus lap on";
   const rem = STEP_GOAL - steps;
   if (rem <= 1000) return "Almost there";
   if (steps >= STEP_GOAL / 2) return "Over halfway";

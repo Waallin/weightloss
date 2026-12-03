@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+- Steps bonus lap: once 5,000 steps is reached the Move ring turns dark violet and says "Goal reached · bonus lap on". From 5,000 to 10,000 a second lap is drawn on top, a violet-to-magenta gradient (`colors.goals.bonusStart`/`bonusEnd`) that is brightest at the tip, with a small shadow so you can see it keeps going. The ring shows "7,240 / 10,000". 5,000 is still the daily goal: wins, streaks and `completion.steps` are unchanged (`BONUS_STEP_GOAL = 10000` in `utils/goals.ts`)
+- At 10,000 steps: a magenta "Double goal" badge, a success haptic and a short pulse of the ring, at most once a day
+- Mixpanel: `steps_10k_reached` (once a day)
+
 ## [1.3.4] 2026-12-01
 
 ### Added

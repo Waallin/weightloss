@@ -40,6 +40,7 @@ Jämför flödena med `flow_version`. Obs: i v5 saknar konton som inte hunnit sv
 | `barcode_product_not_found` | Okänd kod eller produkt utan kcal | `reason` (`not_in_database`/`no_nutrition`), `barcode`, `input`, `duration_ms` |
 | `barcode_scan_failed` | Nätverksfel/timeout mot Open Food Facts | `reason` (`network`/`timeout`), `input`, `duration_ms` |
 | `steps_ring_viewed` | Ringen mot 5 000 steg visas direkt efter att stegräkning slagits på (guidens steg 1, ingen egen skärm) | `steps` (steg just då, kan vara 0 innan HealthKit svarat) |
+| `steps_10k_reached` | Hemskärmen visar 10 000 steg (bonusvarvet fullt). Högst en gång per dag och enhet (AsyncStorage `steps_10k_celebrated_date`) | `steps` |
 | `day1_dashboard_viewed` | Dashboarden efter första måltiden, före paywallen | `has_steps`, `steps`, `meal_points` |
 | `day1_dashboard_cta_tapped` | "Start my journey" trycks | - |
 | `scan_sample_used` | "Pick a sample photo" på första dagens guide (exempelfoto i stället för kamera) | `sample` (`pizza`/`chocolate`/`donut`/`salad`) |

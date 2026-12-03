@@ -82,6 +82,9 @@ export const colors = {
     moveRing: "#6C5CE7",
     moveSoft: "#EEEBFD",
     moveSoftBorder: "#C9C3F2",
+    /** Bonusvarv 5 000 → 10 000 steg: gradient lila → magenta, ljusast i spetsen */
+    bonusStart: "#6C5CE7",
+    bonusEnd: "#FF3D9A",
     over: "#B26A00",
     overRing: "#E8A33D",
     ringTrack: "#ECECEF",
