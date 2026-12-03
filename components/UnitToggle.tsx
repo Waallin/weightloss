@@ -9,16 +9,22 @@ function UnitToggle<T extends string>({
   options,
   value,
   onChange,
+  labels,
+  fill,
 }: {
   options: readonly T[];
   value: T;
   onChange: (next: T) => void;
+  /** Visningstext per alternativ (annars värdet) */
+  labels?: Partial<Record<T, string>>;
+  /** Fyll hela bredden, alternativen delar lika */
+  fill?: boolean;
 }) {
   return (
     <View
       style={{
         flexDirection: "row",
-        alignSelf: "center",
+        alignSelf: fill ? "stretch" : "center",
         padding: spacing.xs,
         backgroundColor: colors.ui.secondaryBackground,
         borderRadius: spacing.borderRadius,
@@ -37,7 +43,8 @@ function UnitToggle<T extends string>({
             }}
             style={{
               paddingVertical: spacing.sm,
-              paddingHorizontal: spacing.lg,
+              paddingHorizontal: fill ? spacing.sm : spacing.lg,
+              ...(fill ? { flex: 1 } : {}),
               alignItems: "center",
               justifyContent: "center",
               borderRadius: spacing.borderRadius,
@@ -53,7 +60,7 @@ function UnitToggle<T extends string>({
                 color: active ? colors.text.primary : colors.text.secondary,
               }}
             >
-              {option}
+              {labels?.[option] ?? option}
             </Text>
           </TouchableOpacity>
         );

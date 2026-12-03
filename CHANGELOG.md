@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Preferences: "Show food as" with three modes, saved on the device like height/weight units:
+  - **Both** (default): points as the big number and "≈ 640 kcal" in small grey text under them, on the scan and barcode results and on the home screen meal rows
+  - **Points**: points only, as before
+  - **kcal**: calories only. The daily budget is shown in kcal (points budget × 100, which is the target kcal the points are built from): the Eat smart ring ("1,240 left of 1,800 kcal"), "left today" on the results, the Next up card, the "Added" toast and the meal rows. A meal without kcal still shows its points
+- Scanned meals now save `calories` (scaled by the Small/Regular/Large portion) like barcode, manual and recipe entries already did
+- Mixpanel: `food_display_mode_changed` with `mode` and `previous_mode`, people property `food_display_mode`
+
+## [1.3.4] 2026-12-01
+
+### Added
 - Give a friend a free month 🎁 (replaces the separate gift view from #15): the Friends screen opens with a green offer card, "Give a friend a free month", your code and "Share invite & free month". The message carries both the friend code and the KUDOOFRIEND link (1 month free on the annual plan for new users). Settings → Friends → "Give a friend a free month 🎁". The home invite card says "Give your friend one month free"; "Invite a friend" opens Friends and "Later" hides the card for three days (like "Save your progress")
 - Notification the day after a trial starts, 18:30: "Losing weight is more fun together 💚 / Give a friend their first month free and follow each other's steps 🎁". Sent once; opens Friends (never past the hard paywall)
 - Friends: every user can create a friend code (e.g. `EMMA-7K3`) with the name friends see. Share it from the home screen or Settings → Friends (the message includes the KUDOOFRIEND free-month link for people without Kudoo). Entering a code sends a request; the friend taps Accept or Decline. Friends can be removed
