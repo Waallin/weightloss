@@ -578,11 +578,6 @@ const HomeScreen = () => {
                     <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.goals.eat }}>
                       {kcalMode ? `${kcal ?? "–"} ${kcalLabels.unit}` : ptsText}
                     </Text>
-                    {displayMode === "both" && kcal !== null ? (
-                      <Text style={{ ...typography.small, fontSize: 12, color: colors.goals.muted }}>
-                        {kcalLabels.approx(kcal)}
-                      </Text>
-                    ) : null}
                   </View>
                 </View>
               );

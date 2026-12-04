@@ -1,0 +1,42 @@
+# EAS använder den här filen i stället för .gitignore vid uppladdning,
+# så allt från .gitignore måste finnas med här också.
+
+# --- från .gitignore ---
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+*.tsbuildinfo
+.env
+
+# --- behövs inte för bygget ---
+.claude/
+.git/
+.vscode/
+.idea/
+docs/
+tests/
+coverage/
+CHANGELOG.md
+README.md
+*.log
+ios/build/
+ios/Pods/
+android/build/
+android/app/build/
+android/.gradle/
