@@ -30,6 +30,7 @@ import { textStyles, typography } from "../../../constants/texts";
 import { analyticsEvents } from "../../../constants/analytics";
 import PrimaryButtonComponent from "../../../components/PrimaryButtonComponent";
 import GoBackHeaderComponent from "../../../components/GoBackHeaderComponent";
+import LogMethodSwitch from "../../../components/LogMethodSwitch";
 import { trackMixpanelEvent } from "../../../services/mixpanel";
 import { trackMealLogged } from "../../../services/tracking";
 import { maybeAskForStoreReview } from "../../../services/storeReview";
@@ -405,11 +406,16 @@ const BarcodeScanScreen = () => {
             <Ionicons name="keypad-outline" size={18} color="#fff" />
             <Text style={{ ...typography.bodySemiBold, fontSize: 15, color: "#fff" }}>Type the number</Text>
           </Pressable>
-          <Pressable onPress={openPhotoScan} style={{ paddingVertical: 10, paddingHorizontal: 18 }}>
-            <Text style={{ ...typography.bodySemiBold, fontSize: 15, color: "rgba(255,255,255,0.78)" }}>
-              No barcode? Scan the food instead
-            </Text>
-          </Pressable>
+          <LogMethodSwitch
+            value="barcode"
+            onChange={(m) => {
+              trackMixpanelEvent(analyticsEvents.logMethodSwitched, { from: "barcode", to: m });
+              navigation.replace("ScanFoodScreen", {
+                fromFirstDayGuide: route.params?.fromFirstDayGuide,
+                mode: m === "describe" ? "describe" : "photo",
+              });
+            }}
+          />
         </View>
       </View>
     );
