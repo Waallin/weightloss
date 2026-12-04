@@ -1,3 +1,5 @@
+import PointsExplainer from "../../../components/PointsExplainer";
+import { getFoodPointsReason } from "../../../services/dietPoints";
 import MealAmount from "../../../components/MealAmount";
 import useDisplayStore from "../../../stores/useDisplayStore";
 import { kcalBudget, sumKcal } from "../../../utils/kcal";
@@ -628,6 +630,12 @@ const BarcodeScanScreen = () => {
                 </Text>
               </View>
             </View>
+
+            <PointsExplainer
+              points={points}
+              reason={getFoodPointsReason({ ...product.per100, estimatedGrams: 100 })}
+              source="barcode"
+            />
 
             <View
               style={{

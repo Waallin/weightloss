@@ -39,7 +39,8 @@ import {
 import LogMethodSwitch, { type LogMethod } from "../../../components/LogMethodSwitch";
 import { trackMealLogged } from "../../../services/tracking";
 import { maybeAskForStoreReview } from "../../../services/storeReview";
-import { calculateFoodPoints } from "../../../services/dietPoints";
+import { calculateFoodPoints, getFoodPointsReason } from "../../../services/dietPoints";
+import PointsExplainer from "../../../components/PointsExplainer";
 import { useEffect } from "react";
 import PrimaryButtonComponent from "../../../components/PrimaryButtonComponent";
 import { trackMixpanelEvent } from "../../../services/mixpanel";
@@ -570,12 +571,13 @@ const ScanFoodScreen = () => {
   };
 
   const toResult = (food: FoodAnalysis) => {
-    const points = calculateFoodPoints({
+    const pointInput = {
       calories: food.calories ?? 0,
       protein: food.protein ?? 0,
       fiber: food.fiber ?? 0,
       estimatedGrams: food.estimatedGrams ?? 0,
-    });
+    };
+    const points = calculateFoodPoints(pointInput);
     const confidence = Number(food?.confidence);
     const calories = Number(food?.calories);
     return {
@@ -584,6 +586,7 @@ const ScanFoodScreen = () => {
       name: food?.name,
       description: food?.description,
       confidence: Number.isFinite(confidence) ? confidence : undefined,
+      pointsReason: getFoodPointsReason(pointInput),
     };
   };
 
@@ -1369,6 +1372,10 @@ const ScanFoodScreen = () => {
                 </Text>
               </View>
             </View>
+
+            {pointsFinite ? (
+              <PointsExplainer points={points} reason={result?.pointsReason} source={describedText ? "text" : "photo"} />
+            ) : null}
 
             <View
               style={{
