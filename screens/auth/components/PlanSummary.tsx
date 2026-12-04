@@ -30,6 +30,8 @@ type PlanRow = {
   unit?: string;
   valueColor: string;
   note?: string;
+  /** Ännu mindre rad under note (t.ex. att kcal finns i Settings) */
+  hint?: string;
 };
 
 const ease = { type: "timing", reduceMotion: ReduceMotion.Never } as const;
@@ -70,6 +72,7 @@ const PlanSummary: React.FC = () => {
       unit: "points a day",
       valueColor: colors.goals.eat,
       note: "Every food costs points. Filling foods like protein and fiber cost less.",
+      hint: "Prefer calories? Switch anytime in Settings.",
     },
     {
       key: "move",
@@ -213,6 +216,20 @@ const PlanSummary: React.FC = () => {
                   }}
                 >
                   {row.note}
+                </Text>
+              ) : null}
+              {row.hint ? (
+                <Text
+                  style={{
+                    ...typography.small,
+                    fontSize: 12,
+                    lineHeight: 16,
+                    color: colors.goals.muted,
+                    opacity: 0.75,
+                    marginTop: 4,
+                  }}
+                >
+                  {row.hint}
                 </Text>
               ) : null}
             </View>

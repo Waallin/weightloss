@@ -81,6 +81,8 @@ export const analyticsEvents = {
   offerCodeOpened: "offer_code_opened",
   notificationSettingsChanged: "notification_settings_changed",
   foodDisplayModeChanged: "food_display_mode_changed",
+  pointsExplainerShown: "points_explainer_shown",
+  pointsExplainerDismissed: "points_explainer_dismissed",
   returnedAfterSignup: "returned_after_signup",
   accountDeleted: "account_deleted",
   feedbackViewed: "feedback_viewed",
