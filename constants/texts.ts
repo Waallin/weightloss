@@ -294,11 +294,9 @@ export const dietLabels = {
 /** Visningsläge för mat: bara poäng, båda (poäng stort + kcal litet) eller bara kcal. Väljs i Preferences. */
 export const kcalLabels = {
   unit: "kcal",
-  /** Liten, nedtonad rad: "≈ 420 kcal" */
-  approx: (kcal: number) => `≈ ${kcal} kcal`,
   settingTitle: "Show food as",
-  settingDescription: "Points, calories, or points with calories",
-  modeOptions: { points: "Points", both: "Both", kcal: "kcal" },
+  settingDescription: "Points or calories. Prefer calories? Switch here.",
+  modeOptions: { points: "Points", kcal: "Calories" },
 } as const;
 
 export const dietFoodSearchPlaceholder =

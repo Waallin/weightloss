@@ -15,7 +15,6 @@ interface MealAmountProps {
 
 /**
  * Stort värde med liten rad under, enligt visningsläget i Preferences:
- * - both: "7 points" stort, "≈ 640 kcal · this meal" litet
  * - points: "7 points" stort, "this meal" litet
  * - kcal: "640 kcal" stort, "this meal" litet
  */
@@ -27,8 +26,7 @@ const MealAmount: React.FC<MealAmountProps> = ({ points, calories, caption }) =>
 
   const bigValue = showKcalBig ? (kcal ?? "–") : points;
   const bigUnit = showKcalBig ? kcalLabels.unit : pointsNum === 1 ? "point" : "points";
-  const small = mode === "both" && kcal !== null ? kcalLabels.approx(kcal) : null;
-  const smallLine = [small, caption].filter(Boolean).join(" · ");
+  const smallLine = caption;
 
   return (
     <View>

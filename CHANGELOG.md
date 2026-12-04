@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [1.3.5] 2026-12-04
 
 ### Added
 - Step ring with bonus laps. 5,000 is still the daily goal: wins, streaks and `completion.steps` are unchanged (`BONUS_STEP_GOAL = 10000`, `TRIPLE_STEP_GOAL = 15000` in `utils/goals.ts`)
@@ -17,12 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - At 10,000 steps: a success haptic and a short pulse of the ring, at most once a day (waits until Home is in focus so it doesn't clash with the 5,000 reward)
 - Premium look for the step ring: every lap is an angular gradient, darkest at the start and lightest at the tip (`colors.goals.moveLap`/`bonusLap`/`goldLap`), thicker ring, tinted track, a coloured glow once the goal is reached, gradient check badge and a gradient gold pill. The Eat ring and the friend rings are unchanged
 - Mixpanel: `steps_10k_reached` (`steps`, once a day)
-- Preferences: "Show food as" with three modes, saved on the device like height/weight units:
-  - **Both** (default): points as the big number and "≈ 640 kcal" in small grey text under them, on the scan and barcode results and on the home screen meal rows
-  - **Points**: points only, as before
-  - **kcal**: calories only, never points (0 kcal shows as "0 kcal", a meal saved without kcal as "– kcal"; the scanning texts say "calories"). The daily budget is shown in kcal (points budget × 100, which is the target kcal the points are built from): the Eat smart ring ("1,240 left of 1,800 kcal"), "left today" on the results, the Next up card, the "Added" toast and the meal rows.
+- Preferences: "Show food as" with two modes, saved on the device like height/weight units. You pick one or the other, never both:
+  - **Points** (default): points only, as before. No kcal text under the points
+  - **Calories**: calories only, never points (0 kcal shows as "0 kcal", a meal saved without kcal as "– kcal"; the scanning texts say "calories"). The daily budget is shown in kcal (points budget × 100, which is the target kcal the points are built from): the Eat smart ring ("1,240 left of 1,800 kcal"), "left today" on the results, the Next up card, the "Added" toast and the meal rows.
+  - The row says "Points or calories. Prefer calories? Switch here."
+  - Build 94 had a third mode, **Both** (points with "≈ 640 kcal" under them). It is removed; anyone who had it saved gets **Points**
 - Scanned meals now save `calories` (scaled by the Small/Regular/Large portion) like barcode, manual and recipe entries already did
-- Mixpanel: `food_display_mode_changed` with `mode` and `previous_mode`, people property `food_display_mode`
+- Mixpanel: `food_display_mode_changed` with `mode` and `previous_mode` (`points` or `kcal`), people property `food_display_mode`
 
 ## [1.3.4] 2026-12-01
 
