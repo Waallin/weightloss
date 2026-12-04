@@ -559,7 +559,6 @@ const HomeScreen = () => {
               const pts = Number(entry?.points ?? 0);
               const kcal = validKcal(entry?.calories);
               const ptsText = Number.isFinite(pts) ? `${pts} ${ptsWord(pts)}` : entry?.points;
-              const kcalBig = kcalMode && kcal !== null;
               return (
                 <View
                   key={`${entry?.sourceId ?? "row"}-${index}`}
@@ -577,7 +576,7 @@ const HomeScreen = () => {
                   </Text>
                   <View style={{ alignItems: "flex-end" }}>
                     <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.goals.eat }}>
-                      {kcalBig ? `${kcal} ${kcalLabels.unit}` : ptsText}
+                      {kcalMode ? `${kcal ?? "–"} ${kcalLabels.unit}` : ptsText}
                     </Text>
                     {displayMode === "both" && kcal !== null ? (
                       <Text style={{ ...typography.small, fontSize: 12, color: colors.goals.muted }}>

@@ -240,7 +240,7 @@ const BarcodeScanScreen = () => {
       setTodayDiet([...todayDiet, payload]);
       addToDiet(user?.email, payload);
       showToast(
-        displayMode === "kcal" && calories > 0
+        displayMode === "kcal"
           ? `${slot} added · ${calories} kcal`
           : `${slot} added · ${points} ${ptsWord(points)}`,
       );
@@ -498,8 +498,8 @@ const BarcodeScanScreen = () => {
         </Text>
         <Text style={{ ...textStyles.secondary, textAlign: "center", maxWidth: 280 }}>
           {reason === "no_nutrition"
-            ? "I found the product but not its nutrition. Snap the food instead and I'll guess the points."
-            : "This barcode isn't in my database yet. Snap the food instead and I'll guess the points."}
+            ? `I found the product but not its nutrition. Snap the food instead and I'll guess the ${displayMode === "kcal" ? "calories" : "points"}.`
+            : `This barcode isn't in my database yet. Snap the food instead and I'll guess the ${displayMode === "kcal" ? "calories" : "points"}.`}
         </Text>
         <Text style={{ ...typography.small, fontSize: 13, color: colors.goals.muted, letterSpacing: 1 }}>{barcode}</Text>
       </View>
@@ -532,7 +532,7 @@ const BarcodeScanScreen = () => {
     const total = todayProgress?.points?.total ?? 0;
     const used = todayProgress?.points?.used ?? 0;
     // Läge "kcal": budget och kvar räknas i kcal (budget = poäng × 100)
-    const kcalMode = displayMode === "kcal" && calories > 0;
+    const kcalMode = displayMode === "kcal";
     const leftAfter = kcalMode
       ? kcalBudget(total) - sumKcal(todayDiet) - calories
       : total - used - points;

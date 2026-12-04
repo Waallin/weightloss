@@ -608,7 +608,7 @@ Return JSON only.
     const calories = Number(food?.calories);
     return {
       points,
-      calories: Number.isFinite(calories) && calories > 0 ? Math.round(calories) : undefined,
+      calories: Number.isFinite(calories) && calories >= 0 ? Math.round(calories) : undefined,
       name: food?.name,
       description: food?.description,
       confidence: Number.isFinite(confidence) ? confidence : undefined,
@@ -702,7 +702,7 @@ Return JSON only.
                 maxWidth: 260,
               }}
             >
-              Let me peek at your plate so I can guess the points. I won't
+              Let me peek at your plate so I can guess the {displayMode === "kcal" ? "calories" : "points"}. I won't
               judge. Much.
             </Text>
           </View>
@@ -926,6 +926,7 @@ Return JSON only.
 
   const renderScanning = () => {
     const copy = SCANNING_COPY[scanCopyIndex] ?? SCANNING_COPY[0];
+    const copyBody = displayMode === "kcal" ? copy.body.replace("points", "calories") : copy.body;
 
     return (
       <View
@@ -1025,7 +1026,7 @@ Return JSON only.
               maxWidth: 260,
             }}
           >
-            {copy.body}
+            {copyBody}
           </Text>
         </MotiView>
       </View>
@@ -1100,7 +1101,7 @@ Return JSON only.
   // Kcal skalas med samma portionsfaktor som poängen
   const getPortionCalories = (): number | undefined => {
     const base = Number(result?.calories);
-    if (!Number.isFinite(base) || base <= 0) return undefined;
+    if (!Number.isFinite(base) || base < 0) return undefined;
     const multiplier = PORTIONS.find((p) => p.key === portion)?.multiplier ?? 1;
     return Math.round(base * multiplier);
   };
@@ -1136,8 +1137,8 @@ Return JSON only.
       setTodayDiet([...todayDiet, payload]);
       addToDiet(user?.email, payload);
       showToast(
-        displayMode === "kcal" && portionCalories !== undefined
-          ? `${slot} added · ${portionCalories} kcal`
+        displayMode === "kcal"
+          ? `${slot} added · ${portionCalories ?? "–"} kcal`
           : `${slot} added · ${portionPoints} ${ptsWord(Number(portionPoints))}`,
       );
       void maybeAskForStoreReview("meal_logged");
@@ -1283,9 +1284,9 @@ Return JSON only.
     const used = todayProgress?.points?.used ?? 0;
     const mealKcal = getPortionCalories();
     // Läge "kcal": budget och kvar räknas i kcal (budget = poäng × 100)
-    const kcalMode = displayMode === "kcal" && mealKcal !== undefined;
+    const kcalMode = displayMode === "kcal";
     const leftAfter = kcalMode
-      ? kcalBudget(total) - sumKcal(todayDiet) - mealKcal
+      ? kcalBudget(total) - sumKcal(todayDiet) - (mealKcal ?? 0)
       : total - used - (pointsFinite ? points : 0);
     const overAfter = leftAfter < 0;
     const cheer = overAfter
@@ -1527,7 +1528,7 @@ Return JSON only.
           Pick something to scan
         </Text>
         <Text style={{ ...textStyles.secondary, textAlign: "center", maxWidth: 280 }}>
-          We'll count the points, just like with your own meal.
+          We'll count the {displayMode === "kcal" ? "calories" : "points"}, just like with your own meal.
         </Text>
       </View>
       <View

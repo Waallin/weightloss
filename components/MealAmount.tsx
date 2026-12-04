@@ -7,7 +7,7 @@ import { validKcal } from "../utils/kcal";
 
 interface MealAmountProps {
   points: number | string;
-  /** Kcal för portionen. Saknas den visas poäng i alla lägen. */
+  /** Kcal för portionen. Saknas den i läge "kcal" visas "– kcal" (aldrig poäng). */
   calories?: number | null;
   /** Text efter värdet på den lilla raden, t.ex. "this meal" eller "120 g" */
   caption?: string;
@@ -23,9 +23,9 @@ const MealAmount: React.FC<MealAmountProps> = ({ points, calories, caption }) =>
   const mode = useDisplayStore((s) => s.displayMode);
   const kcal = validKcal(calories);
   const pointsNum = Number(points);
-  const showKcalBig = mode === "kcal" && kcal !== null;
+  const showKcalBig = mode === "kcal";
 
-  const bigValue = showKcalBig ? kcal : points;
+  const bigValue = showKcalBig ? (kcal ?? "–") : points;
   const bigUnit = showKcalBig ? kcalLabels.unit : pointsNum === 1 ? "point" : "points";
   const small = mode === "both" && kcal !== null ? kcalLabels.approx(kcal) : null;
   const smallLine = [small, caption].filter(Boolean).join(" · ");

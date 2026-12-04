@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preferences: "Show food as" with three modes, saved on the device like height/weight units:
   - **Both** (default): points as the big number and "≈ 640 kcal" in small grey text under them, on the scan and barcode results and on the home screen meal rows
   - **Points**: points only, as before
-  - **kcal**: calories only. The daily budget is shown in kcal (points budget × 100, which is the target kcal the points are built from): the Eat smart ring ("1,240 left of 1,800 kcal"), "left today" on the results, the Next up card, the "Added" toast and the meal rows. A meal without kcal still shows its points
+  - **kcal**: calories only, never points (0 kcal shows as "0 kcal", a meal saved without kcal as "– kcal"; the scanning texts say "calories"). The daily budget is shown in kcal (points budget × 100, which is the target kcal the points are built from): the Eat smart ring ("1,240 left of 1,800 kcal"), "left today" on the results, the Next up card, the "Added" toast and the meal rows.
 - Scanned meals now save `calories` (scaled by the Small/Regular/Large portion) like barcode, manual and recipe entries already did
 - Mixpanel: `food_display_mode_changed` with `mode` and `previous_mode`, people property `food_display_mode`
 
