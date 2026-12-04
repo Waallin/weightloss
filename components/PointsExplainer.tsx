@@ -84,7 +84,8 @@ const PointsExplainer: React.FC<PointsExplainerProps> = ({ points, reason, sourc
         </Text>
       </View>
       <Text style={{ ...typography.body, fontSize: 14, lineHeight: 20, color: colors.goals.muted }}>
-        Protein and fiber keep you full, so they cost less. Sugar and fat cost more.
+        Points are calories, adjusted for how full a food keeps you. Protein and fiber keep you full, so
+        they cost less. Sugar and fat cost more.
       </Text>
       {reason ? (
         <Text style={{ ...typography.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.text.primary }}>
