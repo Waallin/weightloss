@@ -5,7 +5,8 @@ export const KCAL_PER_BUDGET_POINT = 100;
 export const validKcal = (calories?: number | string | null): number | null => {
   if (calories === null || calories === undefined) return null;
   const n = Number(calories);
-  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  // 0 kcal (kaffe, grönsaker) är ett riktigt värde, inte "saknas"
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 };
 
 /** Summa kcal för loggad mat. Rader utan kcal (t.ex. äldre skanningar) räknas inte med. */
