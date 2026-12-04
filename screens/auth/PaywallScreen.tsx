@@ -12,7 +12,7 @@ import RevenueCatUI from "react-native-purchases-ui";
 import { TikTokEventName } from "react-native-tiktok-business-sdk";
 import { colors } from "../../constants/colors";
 import { analyticsEvents } from "../../constants/analytics";
-import { trackMixpanelEvent } from "../../services/mixpanel";
+import { flushMixpanel, trackMixpanelEvent } from "../../services/mixpanel";
 import { logMetaEvent } from "../../services/metasdk";
 import { logTikTokCheckoutOnce, logTikTokEvent, logTikTokPurchase } from "../../services/tiktoksdk";
 import { updateDocument } from "../../services/firebase";
@@ -93,15 +93,16 @@ const PaywallScreen: React.FC = () => {
     else resetToMain(navigation);
   }, [navigation, setPremium]);
 
-  // Premium kan bli aktivt utanför den här skärmen (kundinfo-lyssnaren). Då ska vi inte sitta kvar.
-  const isPremium = usePremiumStore((s) => s.isPremium);
-  useEffect(() => {
-    if (isPremium) goIn();
-  }, [isPremium, goIn]);
+  // Köp som pågår i paywallen (onPurchaseStarted -> completed/cancelled/error), och om köpet redan rapporterats
+  const purchaseInFlight = useRef(false);
+  const purchaseReported = useRef(false);
 
-  const handlePurchaseCompleted = useCallback(
-    async ({ customerInfo }: { customerInfo: CustomerInfo }) => {
-      if (!customerHasPremium(customerInfo)) return;
+  // Rapporterar ett lyckat köp en gång, oavsett om RevenueCatUI:s callback eller kundinfo-lyssnaren kommer först
+  const reportPurchaseSucceeded = useCallback(
+    (customerInfo: CustomerInfo, source: "paywall_callback" | "customer_info_listener") => {
+      if (purchaseReported.current || !customerHasPremium(customerInfo)) return;
+      purchaseReported.current = true;
+      purchaseInFlight.current = false;
       const entitlement = customerInfo.entitlements.active[PREMIUM_ENTITLEMENT];
       const isTrial = entitlement?.periodType === "TRIAL";
       const props: Record<string, string | number | boolean> = {
@@ -110,9 +111,10 @@ const PaywallScreen: React.FC = () => {
         product_id: entitlement?.productIdentifier ?? "unknown",
         offering_id: offering?.identifier ?? "unknown",
         is_trial: isTrial,
+        source,
       };
 
-      void trackMixpanelEvent(analyticsEvents.paywallPurchaseSucceeded, props);
+      void trackMixpanelEvent(analyticsEvents.paywallPurchaseSucceeded, props).then(() => flushMixpanel());
       void logMetaEvent("Subscribe", props);
       if (isTrial) {
         void logTikTokEvent(TikTokEventName.START_TRIAL, undefined, props);
@@ -129,9 +131,43 @@ const PaywallScreen: React.FC = () => {
       if (user?.email) {
         updateDocument("users", user.email, { revenuecat: customerInfo });
       }
+    },
+    [offering, placement, user?.email],
+  );
+
+  // Premium kan bli aktivt utanför den här skärmen (kundinfo-lyssnaren i App.tsx). Då ska vi inte sitta kvar.
+  // Lyssnaren hinner ofta före onPurchaseCompleted. Navigerar vi bort då avmonteras RevenueCatUI-vyn och
+  // dess onPurchaseCompleted kommer aldrig, så ett pågående köp rapporteras här innan vi går vidare.
+  const isPremium = usePremiumStore((s) => s.isPremium);
+  useEffect(() => {
+    if (!isPremium) return;
+    if (!purchaseInFlight.current || purchaseReported.current) {
+      goIn();
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const customerInfo = await Purchases.getCustomerInfo();
+        if (!cancelled) reportPurchaseSucceeded(customerInfo, "customer_info_listener");
+      } catch (e) {
+        console.log("Could not read customer info after purchase:", e);
+      } finally {
+        if (!cancelled) goIn();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isPremium, goIn, reportPurchaseSucceeded]);
+
+  const handlePurchaseCompleted = useCallback(
+    ({ customerInfo }: { customerInfo: CustomerInfo }) => {
+      if (!customerHasPremium(customerInfo)) return;
+      reportPurchaseSucceeded(customerInfo, "paywall_callback");
       goIn();
     },
-    [goIn, offering, placement, user?.email],
+    [goIn, reportPurchaseSucceeded],
   );
 
   const handleRestoreCompleted = useCallback(
@@ -192,6 +228,7 @@ const PaywallScreen: React.FC = () => {
       <RevenueCatUI.Paywall
         options={{ offering, displayCloseButton: false }}
         onPurchaseStarted={({ packageBeingPurchased }) => {
+          purchaseInFlight.current = true;
           void trackMixpanelEvent(analyticsEvents.paywallCtaTapped, {
             variant: PAYWALL_VARIANT,
             placement,
@@ -201,6 +238,7 @@ const PaywallScreen: React.FC = () => {
         }}
         onPurchaseCompleted={handlePurchaseCompleted}
         onPurchaseCancelled={() => {
+          purchaseInFlight.current = false;
           void trackMixpanelEvent(analyticsEvents.paywallPurchaseCancelled, {
             variant: PAYWALL_VARIANT,
             placement,
@@ -208,6 +246,7 @@ const PaywallScreen: React.FC = () => {
           });
         }}
         onPurchaseError={({ error }) => {
+          purchaseInFlight.current = false;
           void trackMixpanelEvent(analyticsEvents.paywallPurchaseFailed, {
             variant: PAYWALL_VARIANT,
             placement,

@@ -89,6 +89,16 @@ export const registerMixpanelSuperProperties = async (properties: Record<string,
     }
 };
 
+// Skickar köade events direkt. Används efter köp så att eventet inte ligger kvar i kön om appen stängs.
+export const flushMixpanel = async () => {
+    if (!trackingEnabled) return;
+    try {
+        mixpanel.flush();
+    } catch (error) {
+        console.log("Error in flush function:", error);
+    }
+};
+
 export const resetMixpanel = async () => {
     if (!trackingEnabled) return;
     try {
