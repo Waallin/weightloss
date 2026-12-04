@@ -29,7 +29,14 @@ import {
 } from "../../../constants/texts";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import OpenAI from "openai";
+import {
+  analyzeFood,
+  CORRECTION_MAX_LENGTH,
+  DESCRIBE_MAX_LENGTH,
+  type FoodAnalysis,
+  type FoodInput,
+} from "../../../services/foodAnalysis";
+import LogMethodSwitch, { type LogMethod } from "../../../components/LogMethodSwitch";
 import { trackMealLogged } from "../../../services/tracking";
 import { maybeAskForStoreReview } from "../../../services/storeReview";
 import { calculateFoodPoints } from "../../../services/dietPoints";
@@ -62,7 +69,6 @@ const PORTIONS: { key: Portion; label: string; multiplier: number }[] = [
 
 // Under det här visas "Is this X?" i stället för den neutrala rättelselänken
 const LOW_CONFIDENCE = 0.7;
-const CORRECTION_MAX_LENGTH = 200;
 
 type PickedImage = {
   uri: string;
@@ -200,6 +206,14 @@ const ScanFoodScreen = () => {
   const { user } = useUserStore();
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ScanFoodScreen">>();
+  // Foto eller text ("Describe"). Streckkod är en egen skärm men nås från samma väljare.
+  const [method, setMethod] = useState<"photo" | "describe">(
+    route.params?.mode === "describe" ? "describe" : "photo",
+  );
+  const [describeDraft, setDescribeDraft] = useState("");
+  const [describeError, setDescribeError] = useState<string | null>(null);
+  // Texten som gav nuvarande resultat (null = resultatet kommer från ett foto)
+  const [describedText, setDescribedText] = useState<string | null>(null);
   // Från första dagens guide öppnas väljaren direkt
   const [samplePickerOpen, setSamplePickerOpen] = useState(route.params?.autoSample === true);
   const { showToast } = useToastStore();
@@ -240,10 +254,10 @@ const ScanFoodScreen = () => {
   const askedCameraRef = useRef(false);
   useEffect(() => {
     if (permission?.status !== "undetermined") return;
-    if (askedCameraRef.current || samplePickerOpen || mockCameraFeed) return;
+    if (askedCameraRef.current || samplePickerOpen || mockCameraFeed || method === "describe") return;
     askedCameraRef.current = true;
     void handleRequestCamera();
-  }, [permission?.status, samplePickerOpen]);
+  }, [permission?.status, samplePickerOpen, method]);
 
   useEffect(() => {
     if (!scanning) {
@@ -267,6 +281,7 @@ const ScanFoodScreen = () => {
     setCorrecting(false);
     setCorrectionError(null);
     setCorrectedWith(null);
+    setDescribedText(null);
   };
 
   const handleTakePhoto = async () => {
@@ -354,7 +369,10 @@ const ScanFoodScreen = () => {
     trackMixpanelEvent(analyticsEvents.scanStarted);
 
     try {
-      const food = await analyzeFood(apiKey, image);
+      const food = await analyzeFood(apiKey, {
+        kind: "photo",
+        image: { base64: image.base64, mimeType: image.mimeType },
+      });
       if (!food?.isFood) {
         setImage(null);
         setResult(null);
@@ -386,6 +404,85 @@ const ScanFoodScreen = () => {
     }
   };
 
+  // Describe: användaren skriver vad den åt och får samma resultatkort som efter en skanning
+  const handleDescribe = async () => {
+    const text = describeDraft.trim().slice(0, DESCRIBE_MAX_LENGTH);
+    if (!text || scanning) return;
+    const apiKey = process.env.EXPO_PUBLIC_OPENAI_API_KEY;
+    if (!apiKey) {
+      Alert.alert("API key missing", "EXPO_PUBLIC_OPENAI_API_KEY is not set.");
+      return;
+    }
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    clearScanState();
+    setImage(null);
+    setDescribeError(null);
+    setScanning(true);
+    const startedAt = Date.now();
+    trackMixpanelEvent(analyticsEvents.describeStarted, { text_length: text.length });
+
+    try {
+      const food = await analyzeFood(apiKey, { kind: "text", text });
+      if (!food?.isFood) {
+        setDescribeError(
+          "Hmm, I couldn't find a meal in that. Try naming the food, like \"chicken salad and an apple\".",
+        );
+        trackMixpanelEvent(analyticsEvents.describeFailed, {
+          reason: "not_food",
+          text,
+          text_length: text.length,
+          duration_ms: Date.now() - startedAt,
+        });
+        return;
+      }
+
+      const obj = toResult(food);
+      setResult(obj);
+      setDescribedText(text);
+      trackMixpanelEvent(analyticsEvents.describeSucceeded, {
+        text,
+        text_length: text.length,
+        name: obj.name,
+        points: obj.points,
+        calories: obj.calories,
+        confidence: obj.confidence,
+        duration_ms: Date.now() - startedAt,
+      });
+    } catch (error) {
+      console.error(error);
+      setDescribeError("Couldn't count that right now. Check your connection and try again.");
+      trackMixpanelEvent(analyticsEvents.describeFailed, {
+        reason: "error",
+        text_length: text.length,
+        duration_ms: Date.now() - startedAt,
+      });
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const switchMethod = (next: LogMethod) => {
+    if (scanning || takingPhoto) return;
+    trackMixpanelEvent(analyticsEvents.logMethodSwitched, { from: method, to: next });
+    if (next === "barcode") {
+      navigation.replace("BarcodeScanScreen", {
+        source: "photo_scan",
+        fromFirstDayGuide: route.params?.fromFirstDayGuide,
+      });
+      return;
+    }
+    setSamplePickerOpen(false);
+    setDescribeError(null);
+    setMethod(next);
+  };
+
+  // Tillbaka från ett textresultat: texten ligger kvar så att den kan ändras
+  const backToDescribe = () => {
+    setDescribeDraft(describedText ?? describeDraft);
+    clearScanState();
+  };
+
   const openCorrection = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setCorrectionError(null);
@@ -410,7 +507,15 @@ const ScanFoodScreen = () => {
   const handleCorrection = async () => {
     const note = correctionDraft.trim().slice(0, CORRECTION_MAX_LENGTH);
     const apiKey = process.env.EXPO_PUBLIC_OPENAI_API_KEY;
-    if (!note || correcting || !image?.base64 || !apiKey) return;
+    if (!note || correcting || !apiKey) return;
+    let input: FoodInput;
+    if (describedText) {
+      input = { kind: "text", text: describedText, correction: note };
+    } else if (image?.base64) {
+      input = { kind: "photo", image: { base64: image.base64, mimeType: image.mimeType }, correction: note };
+    } else {
+      return;
+    }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setCorrecting(true);
@@ -419,9 +524,13 @@ const ScanFoodScreen = () => {
     const before = result;
 
     try {
-      const food = await analyzeFood(apiKey, image, note);
+      const food = await analyzeFood(apiKey, input);
       if (!food?.isFood) {
-        setCorrectionError("Couldn't make that work with the photo. Try describing it differently.");
+        setCorrectionError(
+          describedText
+            ? "Couldn't make that work. Try describing it differently."
+            : "Couldn't make that work with the photo. Try describing it differently.",
+        );
         trackMixpanelEvent(analyticsEvents.scanCorrectionFailed, {
           reason: "not_food",
           duration_ms: Date.now() - startedAt,
@@ -445,6 +554,7 @@ const ScanFoodScreen = () => {
         confidence_before: before?.confidence,
         confidence_after: obj.confidence,
         low_confidence: isLowConfidence,
+        method: describedText ? "text" : "scan",
         duration_ms: Date.now() - startedAt,
       });
     } catch (error) {
@@ -459,150 +569,12 @@ const ScanFoodScreen = () => {
     }
   };
 
-  const analyzeFood = async (apiKey: string, image: PickedImage, correction?: string) => {
-      const client = new OpenAI({
-        apiKey,
-        dangerouslyAllowBrowser: true,
-      });
-
-      const correctionPrompt = correction
-        ? `
-
-USER CORRECTION:
-The user looked at this photo and says: "${correction.replace(/"/g, "'")}"
-Trust the user over what you see. Use their description to identify the food, sauces, toppings and portion, then estimate the nutrition and points again for the whole visible meal.
-Use the user's description for the name if it names the food. The description should acknowledge what the user said in a casual way.
-The photo contains food, so isFood must be true.`
-        : "";
-
-      const mime = image.mimeType ?? "image/jpeg";
-      const response = await client.responses.create({
-        model: "gpt-5-nano",
-        input: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "input_text",
-                text: `
-Analyze the food in this image for Kudoo, a weight-loss app that uses a simple points system instead of calorie counting.
-
-Return ONLY valid JSON in this exact format:
-
-{
-  "isFood": true,
-  "name": "Chicken bowl",
-  "description": "Looks like chicken, rice, and some greens",
-  "estimatedGrams": 420,
-  "calories": 610,
-  "protein": 48,
-  "carbs": 67,
-  "fat": 17,
-  "fiber": 6,
-  "points": 8,
-  "confidence": 0.86
-}
-
-KUDOO POINT PHILOSOPHY:
-
-Kudoo should encourage filling, nutritious foods and make healthy eating feel easy.
-
-General rules:
-
-- Foods with negligible calories should be 0 points.
-- Most non-starchy vegetables should be 0 points.
-  Examples: cucumber, lettuce, tomato, broccoli, spinach, peppers, mushrooms, zucchini.
-
-- Black coffee, plain tea, water and zero-calorie drinks should be 0 points.
-
-- Fruit should generally be 1 point per normal portion.
-  Examples: apple, banana, orange, berries, pear.
-
-- Eggs should generally be around 1 point per normal serving.
-
-- Lean, filling, protein-rich foods should receive relatively low points compared with their calories.
-  Examples: chicken breast, turkey, white fish, low-fat Greek yogurt, cottage cheese.
-
-- High-fiber and filling foods should receive a favorable score.
-  Examples: potatoes, beans, oats, whole grains and legumes.
-
-- Foods that are calorie-dense and less filling should receive more points.
-  Examples: chocolate, candy, pastries, chips, creamy sauces, oils and fried food.
-
-- Protein bars are typically around 3 points depending on size and nutrition.
-
-- A normal serving of popcorn is typically around 4 points depending on preparation.
-
-- Chocolate is typically around 5 points for a normal small serving.
-
-IMPORTANT:
-Points are NOT a direct calorie conversion.
-
-Two foods with the same calories may have different points.
-
-Foods high in protein, fiber, volume and satiety should generally get fewer points.
-
-Foods high in added sugar, saturated fat, oil or calorie density should generally get more points.
-
-When analyzing a complete meal:
-- Identify every meaningful component internally for nutrition and points.
-- Estimate the visible portion size.
-- Include likely oils, sauces, dressings and toppings in the nutrition estimate.
-- Calculate one points value for the ENTIRE visible meal.
-- Do not assign points separately and return multiple foods.
-- Round points to the nearest whole number.
-- Minimum points is 0.
-- Never return negative points.
-
-Keep the food name short, casual, and approximate.
-Name the meal, not every ingredient. Prefer everyday labels like "Chicken bowl", "Pasta", or "Burger".
-Do not list cooking methods, sauces, toppings, or sides in the name.
-
-The description should be one loose, everyday guess. Not a spec sheet.
-Do not list every visible ingredient, sauce, or topping. It is fine to be a little vague.
-
-confidence must be a number between 0 and 1 representing how confident you are in the identification and portion estimate.
-
-If the image does not contain food, return exactly:
-
-{
-  "isFood": false,
-  "name": null,
-  "description": null,
-  "estimatedGrams": null,
-  "calories": null,
-  "protein": null,
-  "carbs": null,
-  "fat": null,
-  "fiber": null,
-  "points": null,
-  "confidence": 0
-}
-
-Do not include markdown.
-Do not include explanations outside the JSON.
-Return JSON only.
-                `.trim() + correctionPrompt,
-              },
-              {
-                type: "input_image",
-                image_url: `data:${mime};base64,${image.base64}`,
-                detail: "auto",
-              },
-            ],
-          },
-        ],
-      });
-
-      return JSON.parse(response.output_text);
-  };
-
-  const toResult = (food: any) => {
+  const toResult = (food: FoodAnalysis) => {
     const points = calculateFoodPoints({
-      calories: food.calories,
-      protein: food.protein,
-      fiber: food.fiber,
-      estimatedGrams: food.estimatedGrams,
+      calories: food.calories ?? 0,
+      protein: food.protein ?? 0,
+      fiber: food.fiber ?? 0,
+      estimatedGrams: food.estimatedGrams ?? 0,
     });
     const confidence = Number(food?.confidence);
     const calories = Number(food?.calories);
@@ -640,14 +612,14 @@ Return JSON only.
     });
   };
 
-  const renderManualLink = () => (
+  const renderManualLink = (label = "Add it manually instead") => (
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={openManualEntry}
       style={{ alignItems: "center", paddingVertical: spacing.md }}
     >
       <Text style={{ ...typography.bodySemiBold, fontSize: 15, color: colors.goals.muted }}>
-        Add it manually instead
+        {label}
       </Text>
     </TouchableOpacity>
   );
@@ -712,6 +684,9 @@ Return JSON only.
               canAskAgain ? handleRequestCamera : () => Linking.openSettings()
             }
           />
+          {renderSecondaryButton("Describe it instead", "create-outline", () =>
+            switchMethod("describe"),
+          )}
           {route.params?.fromFirstDayGuide ? (
             renderSecondaryButton(
               "No food nearby? Pick a sample photo",
@@ -781,7 +756,7 @@ Return JSON only.
           </View>
           <View
             style={{
-              height: insets.bottom + spacing.lg + 80,
+              height: insets.bottom + spacing.lg + 80 + spacing.md + 44,
               backgroundColor: SCAN_DIM,
             }}
           />
@@ -826,26 +801,7 @@ Return JSON only.
               {slot}
             </Text>
           </View>
-          <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              navigation.replace("BarcodeScanScreen", {
-                source: "photo_scan",
-                fromFirstDayGuide: route.params?.fromFirstDayGuide,
-              });
-            }}
-            accessibilityLabel="Scan a barcode"
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: "rgba(255,255,255,0.14)",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name="barcode-outline" size={22} color="#fff" />
-          </Pressable>
+          <View style={{ width: 44 }} />
         </View>
         <View
           pointerEvents="box-none"
@@ -857,7 +813,10 @@ Return JSON only.
             alignItems: "center",
           }}
         >
-          <Pressable onPress={handleTakePhoto} disabled={takingPhoto}>
+          <View style={{ marginBottom: spacing.md }}>
+            <LogMethodSwitch value="photo" onChange={switchMethod} disabled={takingPhoto} />
+          </View>
+          <Pressable onPress={handleTakePhoto} disabled={takingPhoto} accessibilityLabel="Take photo">
             <View
               style={{
                 width: 80,
@@ -943,11 +902,32 @@ Return JSON only.
         <View
           style={{
             width: 228,
-            height: 232,
+            minHeight: method === "describe" && !image ? undefined : 232,
             marginBottom: spacing.sm,
+            alignItems: method === "describe" && !image ? "center" : undefined,
           }}
         >
-          {image?.uri ? (
+          {method === "describe" && !image ? (
+            <View
+              style={{
+                width: 228,
+                minHeight: 120,
+                justifyContent: "center",
+                padding: 20,
+                borderRadius: spacing.borderRadius * 2,
+                backgroundColor: colors.ui.white,
+                ...globalStyles.shadow,
+                shadowOpacity: 0.06,
+              }}
+            >
+              <Text
+                numberOfLines={6}
+                style={{ ...typography.bodySemiBold, fontSize: 17, lineHeight: 24, color: colors.text.primary }}
+              >
+                “{describeDraft.trim()}”
+              </Text>
+            </View>
+          ) : image?.uri ? (
             <Image
               source={{ uri: image.uri }}
               style={{
@@ -992,7 +972,7 @@ Return JSON only.
             }}
           />
           <Text style={{ ...typography.bodySemiBold, fontSize: 15, color: "#fff" }}>
-            Reading your plate…
+            {method === "describe" && !image ? "Reading your meal…" : "Reading your plate…"}
           </Text>
         </View>
 
@@ -1086,6 +1066,10 @@ Return JSON only.
           title="Scan again"
           onPress={handleRemovePhoto}
         />
+        {renderSecondaryButton("Describe it instead", "create-outline", () => {
+          handleRemovePhoto();
+          switchMethod("describe");
+        })}
         {renderManualLink()}
       </View>
     );
@@ -1115,7 +1099,7 @@ Return JSON only.
 
     const payload = {
       id: "5",
-      type: "scanned",
+      type: describedText ? "described" : "scanned",
       title: result.name,
       points: portionPoints,
       ...(portionCalories !== undefined ? { calories: portionCalories } : {}),
@@ -1132,8 +1116,12 @@ Return JSON only.
     });
 
     try {
-      trackMixpanelEvent(analyticsEvents.dietScanAdded, { food: result?.name });
-      trackMealLogged({ method: "scan", points: Number(portionPoints), slot, corrected: !!correctedWith });
+      if (describedText) {
+        trackMealLogged({ method: "text", points: Number(portionPoints), slot, corrected: !!correctedWith });
+      } else {
+        trackMixpanelEvent(analyticsEvents.dietScanAdded, { food: result?.name });
+        trackMealLogged({ method: "scan", points: Number(portionPoints), slot, corrected: !!correctedWith });
+      }
       setTodayDiet([...todayDiet, payload]);
       addToDiet(user?.email, payload);
       showToast(
@@ -1308,9 +1296,10 @@ Return JSON only.
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                handleRemovePhoto();
+                if (describedText) backToDescribe();
+                else handleRemovePhoto();
               }}
-              accessibilityLabel="Retake photo"
+              accessibilityLabel={describedText ? "Edit description" : "Retake photo"}
               style={{
                 width: 44,
                 height: 44,
@@ -1342,7 +1331,14 @@ Return JSON only.
             }}
           >
             <View style={{ gap: 14 }}>
-              {image?.uri ? (
+              {describedText ? (
+                <View style={{ flexDirection: "row", gap: 8, padding: 14, borderRadius: 16, backgroundColor: "#F2F2F4" }}>
+                  <Ionicons name="create-outline" size={18} color={colors.goals.muted} style={{ marginTop: 2 }} />
+                  <Text style={{ flex: 1, ...typography.body, fontSize: 15, lineHeight: 21, color: colors.text.primary }}>
+                    {describedText}
+                  </Text>
+                </View>
+              ) : image?.uri ? (
                 <Image
                   source={{ uri: image.uri }}
                   style={{ width: "100%", aspectRatio: 1, borderRadius: 16, backgroundColor: colors.ui.secondaryBackground }}
@@ -1478,6 +1474,94 @@ Return JSON only.
     );
   };
 
+  const renderDescribe = () => {
+    const canSend = describeDraft.trim().length > 0;
+    return (
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingBottom: spacing.md }}
+        >
+          <View style={{ alignItems: "center", marginTop: spacing.xs }}>
+            <LogMethodSwitch value="describe" onChange={switchMethod} variant="light" />
+          </View>
+          <Text style={{ ...typography.headline, color: colors.text.primary, marginTop: spacing.lg }}>
+            What did you eat?
+          </Text>
+          <Text style={{ ...textStyles.secondary, marginTop: spacing.xs }}>
+            Write it like you'd text a friend. I'll work out the {displayMode === "kcal" ? "calories" : "points"}.
+          </Text>
+          <TextInput
+            value={describeDraft}
+            onChangeText={(t) => {
+              setDescribeDraft(t);
+              if (describeError) setDescribeError(null);
+            }}
+            placeholder="e.g. 2 eggs on toast and a latte"
+            placeholderTextColor={colors.goals.muted}
+            autoFocus={!describeDraft}
+            multiline
+            maxLength={DESCRIBE_MAX_LENGTH}
+            returnKeyType="done"
+            blurOnSubmit
+            onSubmitEditing={() => canSend && handleDescribe()}
+            accessibilityLabel="Describe what you ate"
+            style={{
+              ...typography.body,
+              fontSize: 17,
+              lineHeight: 24,
+              color: colors.text.primary,
+              marginTop: spacing.md,
+              minHeight: 120,
+              maxHeight: 200,
+              paddingHorizontal: 16,
+              paddingTop: 14,
+              paddingBottom: 14,
+              borderRadius: 16,
+              backgroundColor: colors.ui.white,
+              borderWidth: 1,
+              borderColor: describeError ? colors.goals.over : colors.ui.cardBorder,
+              textAlignVertical: "top",
+            }}
+          />
+          {describeError ? (
+            <Text style={{ ...typography.small, fontSize: 14, lineHeight: 20, color: colors.goals.over, marginTop: spacing.sm }}>
+              {describeError}
+            </Text>
+          ) : (
+            <Text style={{ ...typography.small, fontSize: 13, color: colors.goals.muted, marginTop: spacing.sm }}>
+              Amounts help, like "a large latte" or "half a pizza".
+            </Text>
+          )}
+          <View style={{ flex: 1, minHeight: spacing.lg }} />
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={handleDescribe}
+            disabled={!canSend}
+            accessibilityState={{ disabled: !canSend }}
+            style={{
+              height: 58,
+              borderRadius: 14,
+              backgroundColor: colors.goals.eat,
+              opacity: canSend ? 1 : 0.4,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ ...typography.button, fontSize: 18, color: colors.ui.white }}>
+              {displayMode === "kcal" ? "Count the calories" : "Count the points"}
+            </Text>
+          </TouchableOpacity>
+          {renderManualLink("Know the calories? Enter manually")}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  };
+
   // Vit sekundärknapp med tunn kant och mjuk skugga (samma stil som i första dagens guide)
   const renderSecondaryButton = (
     label: string,
@@ -1576,9 +1660,10 @@ Return JSON only.
 
   const showDefaultHeader =
     scanning ||
+    (method === "describe" && !result) ||
     showSamplePicker ||
     (image && !result) ||
-    (!image && !permission?.granted && !mockCameraFeed);
+    (!image && !result && !permission?.granted && !mockCameraFeed);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ui.background }}>
@@ -1589,13 +1674,15 @@ Return JSON only.
       ) : null}
       {scanning
         ? renderScanning()
-        : image
-          ? result
-            ? renderResult()
-            : renderNoResult()
-          : showSamplePicker
-            ? renderSamplePicker()
-            : renderCamera()}
+        : result
+          ? renderResult()
+          : image
+            ? renderNoResult()
+            : method === "describe"
+              ? renderDescribe()
+              : showSamplePicker
+                ? renderSamplePicker()
+                : renderCamera()}
     </View>
   );
 };

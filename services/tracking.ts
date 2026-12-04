@@ -112,7 +112,7 @@ export const identifyAdPlatforms = async (userId: string, email?: string) => {
   await identifyTikTokUser(userId, "", "", email ?? "");
 };
 
-export type MealMethod = "scan" | "barcode" | "manual" | "recipe" | "food";
+export type MealMethod = "scan" | "text" | "barcode" | "manual" | "recipe" | "food";
 
 /** Ett event för all matloggning. Första måltiden skickar också en milstolpe. */
 export const trackMealLogged = async (params: {
@@ -122,7 +122,7 @@ export const trackMealLogged = async (params: {
   title?: string;
   /** Bara streckkod: vilken portion som valdes (serving/100g/pack/custom) */
   portion?: string;
-  /** Bara scan: true om användaren rättade AI:ns svar innan loggning */
+  /** Bara scan/text: true om användaren rättade AI:ns svar innan loggning */
   corrected?: boolean;
 }) => {
   const { user, setUser } = useUserStore.getState();
@@ -134,7 +134,7 @@ export const trackMealLogged = async (params: {
     meal_slot: params.slot,
     is_first_meal: isFirst,
     ...(params.portion ? { portion: params.portion } : {}),
-    ...(params.method === "scan" ? { corrected: !!params.corrected } : {}),
+    ...(params.method === "scan" || params.method === "text" ? { corrected: !!params.corrected } : {}),
   });
   incrementMixpanelPeople("meals_logged_total");
 

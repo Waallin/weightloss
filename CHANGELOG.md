@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.5] 2026-12-04
 
 ### Added
+- **Describe**: log a meal by writing what you ate ("2 eggs on toast and a latte"), no calories needed. The scan screen has a switch with the three ways to log, **Photo · Describe · Barcode** (also on the barcode scanner). The AI reads the text and the meal lands on the same result card as a photo scan: portion size, points or kcal, "left today" and "Not quite? Tell Kudoo what it is". If the text isn't food it says so kindly and you can rewrite it. Back on the result card brings the text back for editing
+  - Manual entry with calories stays as a small link under Describe: "Know the calories? Enter manually"
+  - "Describe it instead" on "Camera shy?" (camera denied) and on "No meal found"
+  - The barcode button in the camera's top bar is replaced by the switch
+  - Saved meals get `type: "described"`
+- Mixpanel: `meal_logged` with `method: "text"` (and `corrected`), `describe_started`, `describe_succeeded` (`text`, `name`, `points`, `calories`, `confidence`, `duration_ms`), `describe_failed` (`reason`: `not_food`/`error`), `log_method_switched` (`from`, `to`). `scan_corrected` gets `method` (`scan`/`text`)
+
+### Changed
+- Food AI moved from `gpt-5-nano` to `gpt-5-mini` with `reasoning: { effort: "low" }`, for both photo and text. Better at mixed dishes and portion sizes, and faster. Prompt and call live in `services/foodAnalysis.ts`, shared by photo, text and corrections
 - Step ring with bonus laps. 5,000 is still the daily goal: wins, streaks and `completion.steps` are unchanged (`BONUS_STEP_GOAL = 10000`, `TRIPLE_STEP_GOAL = 15000` in `utils/goals.ts`)
   - 0 → 5,000: indigo → lavender. At 5,000 the ring is full, gets a check and says "Goal reached · bonus lap on"
   - 5,000 → 10,000: a second lap in emerald → mint on top, with a soft shadow at the tip so you see it go over itself. The ring shows "7,240 / 10,000"

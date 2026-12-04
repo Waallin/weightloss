@@ -26,6 +26,8 @@ export type RootStackParamList = {
     | {
         fromFirstDayGuide?: boolean;
         autoSample?: boolean;
+        /** "describe" öppnar textloggning direkt */
+        mode?: "photo" | "describe";
         debugImagePath?: string;
         debugHold?: boolean;
       }
