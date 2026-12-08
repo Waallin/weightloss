@@ -143,7 +143,8 @@ function WheelPickerInner<T>({
         </Animated.View>
       );
     },
-    [itemHeight, scrollY]
+    // getLabel måste vara med: annars ritas raderna med en gammal etikett (t.ex. "lb" efter byte till kg)
+    [getLabel, itemHeight, scrollY]
   );
 
   const keyExtractor = useCallback((item: T) => String(getKey(item)), [getKey]);

@@ -318,8 +318,10 @@ const OnboardingFlowScreen: React.FC = () => {
   // --- Skärmarna ---------------------------------------------------------------------------
 
   const weightWheel = (valueKg: number, onChange: (kg: number) => void, maxKg = 200) =>
+    // Egen nyckel per enhet: annars återanvänds hjulet och visar kvar de gamla etiketterna
     isLb ? (
       <WheelPicker<number>
+        key="lb"
         data={WEIGHT_LB.filter((lb) => lb <= kgToLb(maxKg))}
         value={clamp(kgToLb(valueKg), kgToLb(40), kgToLb(maxKg))}
         onChange={(lb) => onChange(lbToKg(lb))}
@@ -327,6 +329,7 @@ const OnboardingFlowScreen: React.FC = () => {
       />
     ) : (
       <WheelPicker<number>
+        key="kg"
         data={WEIGHT_KG.filter((kg) => kg <= Math.ceil(maxKg))}
         value={clamp(valueKg, 40, Math.ceil(maxKg))}
         onChange={onChange}
