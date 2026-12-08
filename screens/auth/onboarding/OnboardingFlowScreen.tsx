@@ -191,12 +191,13 @@ const OnboardingFlowScreen: React.FC = () => {
     if (step === "plan_ready") trackMixpanelEvent(analyticsEvents.planReadyViewed, { version: "1.4" });
   }, [step, blocked]);
 
-  // App Store-recension när planen är klar, en gång per onboarding (som förut på betalväggen)
+  // App Store-recension medan planen laddas ("Building your plan"), en gång per onboarding.
+  // PlanChecklist pausar medan rutan är uppe, så "Your plan is ready" kommer först efteråt.
   const reviewAskedRef = useRef(false);
   useEffect(() => {
-    if (step !== "plan_ready" || blocked || reviewAskedRef.current) return;
+    if (step !== "building_plan" || blocked || reviewAskedRef.current) return;
     reviewAskedRef.current = true;
-    void askForStoreReviewInOnboarding();
+    void askForStoreReviewInOnboarding(900);
   }, [step, blocked]);
 
   const goTo = (next: Step) => {

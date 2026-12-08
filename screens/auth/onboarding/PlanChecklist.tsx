@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Text, View } from "react-native";
 import { MotiView } from "moti";
 import { ReduceMotion } from "react-native-reanimated";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -19,15 +19,23 @@ export const PLAN_CHECKLIST_STEP_MS = 1100;
 /** "Building your plan": rad för rad bockas av. onDone körs när sista raden är klar. */
 const PlanChecklist: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const [done, setDone] = useState(0);
+  // Apples recensionsruta gör appen "inactive": stå still tills den är stängd.
+  const [active, setActive] = useState(AppState.currentState === "active");
 
   useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => setActive(state === "active"));
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!active) return;
     if (done >= ITEMS.length) {
       onDone();
       return;
     }
     const timer = setTimeout(() => setDone((d) => d + 1), PLAN_CHECKLIST_STEP_MS);
     return () => clearTimeout(timer);
-  }, [done]);
+  }, [done, active]);
 
   return (
     <View style={{ flex: 1, justifyContent: "center", gap: spacing.lg }}>

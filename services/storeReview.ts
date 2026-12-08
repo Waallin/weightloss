@@ -57,8 +57,7 @@ export const maybeAskForStoreReview = async (trigger: StoreReviewTrigger, delayM
 };
 
 /**
- * Onboardingen: Apples recensionsruta på "Your plan is ready", som den gamla betalväggens fråga efter
- * snurrhjulet. Räknas inte mot appens egna frågor ovan (andra måltiden, stegmålet), precis som förut.
+ * Onboardingen: Apples recensionsruta medan planen laddas ("Building your plan"), före "Your plan is ready". Räknas inte mot appens egna frågor ovan (andra måltiden, stegmålet), precis som förut.
  */
 export const askForStoreReviewInOnboarding = async (delayMs = 2500) => {
   try {
