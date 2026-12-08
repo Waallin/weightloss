@@ -13,7 +13,6 @@ import { spacing } from "../../../constants/spacing";
 import { textStyles, typography } from "../../../constants/texts";
 import { analyticsEvents } from "../../../constants/analytics";
 import { ACQUISITION_SOURCES, type AcquisitionSource } from "../../../constants/acquisition";
-import PrimaryButtonComponent from "../../../components/PrimaryButtonComponent";
 import WheelPicker from "../../../components/WheelPicker";
 import UnitToggle from "../../../components/UnitToggle";
 import ProfileStepSection from "../components/ProfileStepSection";
@@ -22,6 +21,7 @@ import ScanDemo from "../components/ScanDemo";
 import UnderageBlockedScreen, { UNDERAGE_BLOCKED_KEY } from "../UnderageBlockedScreen";
 import GoalGraph from "./GoalGraph";
 import PlanChecklist from "./PlanChecklist";
+import { ONBOARDING_HERO_SIZE, ONBOARDING_PADDING, OnboardingButton, OnboardingFooter, onboardingCard } from "./onboardingUI";
 import useUnitsStore from "../../../stores/useUnitsStore";
 import { setMixpanelPeopleProperties, trackMixpanelEvent } from "../../../services/mixpanel";
 import { goalFromWeights } from "../../../services/tracking";
@@ -58,8 +58,8 @@ import {
 } from "../../../utils/onboardingPlan";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const DEMO_SIZE = Math.min(SCREEN_WIDTH * 0.78, 320);
-const GRAPH_WIDTH = SCREEN_WIDTH - spacing.md * 2 - spacing.md * 2;
+const DEMO_SIZE = ONBOARDING_HERO_SIZE;
+const GRAPH_WIDTH = SCREEN_WIDTH - ONBOARDING_PADDING * 2 - spacing.md * 2;
 const currentYear = new Date().getFullYear();
 
 /** Skärmarna i den här vyn, i ordning. Resten (måltid, steg, påminnelse) ligger i MainStack. */
@@ -316,7 +316,7 @@ const OnboardingFlowScreen: React.FC = () => {
       <Text style={{ ...textStyles.onboardingTitle, textAlign: "center", marginBottom: spacing.sm }}>
         Lose weight without counting calories
       </Text>
-      <Text style={{ ...textStyles.onboardingBody, textAlign: "center", lineHeight: 22, paddingHorizontal: spacing.sm }}>
+      <Text style={{ ...textStyles.onboardingBody, textAlign: "center" }}>
         Snap a photo of your food and get your points. Answer a few questions and we’ll build your plan.
       </Text>
     </View>
@@ -355,7 +355,6 @@ const OnboardingFlowScreen: React.FC = () => {
           <OptionCard
             key={g.id}
             index={i}
-            compact
             label={g.label}
             active={mainGoal === g.id}
             onPress={() => chooseAndAdvance(() => setMainGoal(g.id))}
@@ -368,25 +367,29 @@ const OnboardingFlowScreen: React.FC = () => {
   const renderHeight = () => {
     const { feet, inches } = cmToFeetInches(height);
     return (
-      <ProfileStepSection title="How tall are you?" description="Helps us set your daily points.">
+      <ProfileStepSection title="How tall are you?" centerContent description="Helps us set your daily points.">
         <View style={{ width: "100%", alignItems: "center" }}>
           <View style={{ marginBottom: spacing.md }}>
             <UnitToggle options={["ft", "cm"] as const} value={heightUnit} onChange={setHeightUnit} />
           </View>
           {heightUnit === "ft" ? (
-            <View style={{ flexDirection: "row", gap: spacing.xl, justifyContent: "center" }}>
-              <WheelPicker<number>
-                data={FEET}
-                value={clamp(feet, 4, 7)}
-                onChange={(ft) => setHeight(feetInchesToCm(ft, inches))}
-                getLabel={(ft) => `${ft} ft`}
-              />
-              <WheelPicker<number>
-                data={INCHES}
-                value={inches}
-                onChange={(inch) => setHeight(feetInchesToCm(feet, inch))}
-                getLabel={(inch) => `${inch} in`}
-              />
+            <View style={{ flexDirection: "row", width: "100%", gap: spacing.md }}>
+              <View style={{ flex: 1 }}>
+                <WheelPicker<number>
+                  data={FEET}
+                  value={clamp(feet, 4, 7)}
+                  onChange={(ft) => setHeight(feetInchesToCm(ft, inches))}
+                  getLabel={(ft) => `${ft} ft`}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <WheelPicker<number>
+                  data={INCHES}
+                  value={inches}
+                  onChange={(inch) => setHeight(feetInchesToCm(feet, inch))}
+                  getLabel={(inch) => `${inch} in`}
+                />
+              </View>
             </View>
           ) : (
             <WheelPicker<number>
@@ -402,16 +405,18 @@ const OnboardingFlowScreen: React.FC = () => {
   };
 
   const renderWeight = () => (
-    <ProfileStepSection title="What do you weigh today?" description="No pressure. It’s just a starting point.">
+    <ProfileStepSection title="What do you weigh today?" centerContent description="No pressure. It’s just a starting point.">
       <View style={{ width: "100%", alignItems: "center" }}>
         {weightToggle}
         {weightWheel(startWeight, setStartWeight)}
+        {/* Samma plats som målviktens återkoppling, så att hjulet inte hoppar mellan stegen */}
+        <View style={{ minHeight: 70, marginTop: spacing.md }} />
       </View>
     </ProfileStepSection>
   );
 
   const renderGoalWeight = () => (
-    <ProfileStepSection title="What’s your goal weight?" description="You can change it anytime.">
+    <ProfileStepSection title="What’s your goal weight?" centerContent description="You can change it anytime.">
       <View style={{ width: "100%", alignItems: "center" }}>
         {weightToggle}
         {weightWheel(
@@ -449,6 +454,7 @@ const OnboardingFlowScreen: React.FC = () => {
 
   const renderGoalConfirm = () => (
     <ProfileStepSection
+      centerContent
       title={lossKg > 0 ? `${fmtLoss(lossKg)} is a realistic goal` : "Staying steady is a great goal"}
       description={
         lossKg > 0
@@ -457,7 +463,7 @@ const OnboardingFlowScreen: React.FC = () => {
       }
     >
       {lossKg > 0 ? (
-        <View style={cardStyle}>
+        <View style={onboardingCard}>
           <GoalGraph
             width={GRAPH_WIDTH}
             height={140}
@@ -475,12 +481,15 @@ const OnboardingFlowScreen: React.FC = () => {
     const needsMonth = targetEvent === "holiday" || targetEvent === "event";
     return (
       <ProfileStepSection title="Anything you’re working towards?" description="We’ll mark it on your plan.">
-        <ScrollView style={{ width: "100%" }} contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md }} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={{ marginHorizontal: -ONBOARDING_PADDING }}
+          contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md, paddingHorizontal: ONBOARDING_PADDING }}
+          showsVerticalScrollIndicator={false}
+        >
           {TARGET_EVENTS.map((e, i) => (
             <OptionCard
               key={e.id}
               index={i}
-              compact
               label={e.label}
               active={targetEvent === e.id}
               onPress={() => {
@@ -493,15 +502,41 @@ const OnboardingFlowScreen: React.FC = () => {
             />
           ))}
           {needsMonth ? (
-            <View style={{ alignItems: "center", marginTop: spacing.sm }}>
-              <Text style={{ ...typography.cardTitle, color: colors.text.primary, marginBottom: spacing.xs }}>When is it?</Text>
-              <WheelPicker<number>
-                data={months.map((m) => m.offset)}
-                value={eventMonth}
-                onChange={setEventMonth}
-                getLabel={(o) => months.find((m) => m.offset === o)?.label ?? ""}
-                height={150}
-              />
+            <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
+              <Text style={{ ...typography.cardTitle, color: colors.text.primary }}>When is it?</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -ONBOARDING_PADDING }}
+                contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: ONBOARDING_PADDING }}
+              >
+                {months.map((m) => {
+                  const active = eventMonth === m.offset;
+                  return (
+                    <TouchableOpacity
+                      key={m.offset}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        if (!active) haptics.selectionAsync();
+                        setEventMonth(m.offset);
+                      }}
+                      style={{
+                        height: 44,
+                        paddingHorizontal: spacing.md,
+                        borderRadius: 22,
+                        justifyContent: "center",
+                        backgroundColor: active ? colors.ui.primary : colors.ui.white,
+                        borderWidth: 1,
+                        borderColor: active ? colors.ui.primary : colors.ui.cardBorder,
+                      }}
+                    >
+                      <Text style={{ ...typography.cardTitle, color: active ? colors.ui.white : colors.text.primary }}>
+                        {m.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
             </View>
           ) : null}
         </ScrollView>
@@ -518,7 +553,6 @@ const OnboardingFlowScreen: React.FC = () => {
             <OptionCard
               key={o.id}
               index={i}
-              compact
               label={o.label}
               active={active}
               onPress={() =>
@@ -542,10 +576,24 @@ const OnboardingFlowScreen: React.FC = () => {
               from={{ opacity: 0, translateY: 12 }}
               animate={{ opacity: 1, translateY: 0 }}
               transition={{ type: "timing", duration: 380, delay: i * 120, reduceMotion: ReduceMotion.Never }}
-              style={{ ...cardStyle, gap: 6 }}
+              style={{ ...onboardingCard, flexDirection: "row", gap: spacing.md }}
             >
-              <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>{o.label}</Text>
-              <Text style={{ ...typography.cardTitle, color: colors.text.primary, lineHeight: 22 }}>{o.mirror}</Text>
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: colors.goals.eatSoft,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="checkmark" size={18} color={colors.goals.eat} />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>{o.label}</Text>
+                <Text style={{ ...typography.cardTitle, color: colors.text.primary, lineHeight: 22 }}>{o.mirror}</Text>
+              </View>
             </MotiView>
           ))}
         </ScrollView>
@@ -564,7 +612,6 @@ const OnboardingFlowScreen: React.FC = () => {
             key={b.id}
             index={i}
             label={`${b.label} steps`}
-            compact
             active={stepsBand === b.id}
             onPress={() => chooseAndAdvance(() => setStepsBand(b.id))}
           />
@@ -580,19 +627,11 @@ const OnboardingFlowScreen: React.FC = () => {
           <OptionCard
             key={s.id}
             index={i}
-            compact
             label={s.label}
             active={acquisition === s.id}
             onPress={() => chooseAndAdvance(() => setAcquisition(s.id), () => finishQuestions(s.id))}
           />
         ))}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => finishQuestions("skipped")}
-          style={{ height: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <Text style={{ ...typography.cardTitle, color: colors.text.secondary }}>Skip</Text>
-        </TouchableOpacity>
       </View>
     </ProfileStepSection>
   );
@@ -600,7 +639,7 @@ const OnboardingFlowScreen: React.FC = () => {
   const renderBuilding = () =>
     accountState === "failed" ? (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md }}>
-        <Text style={{ ...typography.bodyMedium, color: colors.text.secondary, textAlign: "center" }}>
+        <Text style={{ ...textStyles.onboardingBody, textAlign: "center" }}>
           We couldn’t save your plan. Check your connection and try again.
         </Text>
       </View>
@@ -629,7 +668,7 @@ const OnboardingFlowScreen: React.FC = () => {
           animate={{ opacity: 1, translateY: 0 }}
           transition={{ type: "timing", duration: 420, reduceMotion: ReduceMotion.Never }}
         >
-          <Text style={{ ...textStyles.onboardingTitle, fontSize: 32, lineHeight: 38 }}>Your plan is ready</Text>
+          <Text style={textStyles.onboardingTitle}>Your plan is ready</Text>
         </MotiView>
 
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -655,11 +694,11 @@ const OnboardingFlowScreen: React.FC = () => {
           from={{ opacity: 0, translateY: 14 }}
           animate={{ opacity: 1, translateY: 0 }}
           transition={{ type: "timing", duration: 450, delay: 380, reduceMotion: ReduceMotion.Never }}
-          style={{ ...cardStyle, gap: spacing.md }}
+          style={{ ...onboardingCard, gap: spacing.md }}
         >
-          <Text style={{ ...typography.cardTitle, fontSize: 19, lineHeight: 25, color: colors.text.primary }}>
+          <Text style={{ ...typography.cardTitle, fontSize: 18, lineHeight: 24, color: colors.text.primary }}>
             {goalDate
-              ? `Estimated to reach ${fmtWeight(goalWeight)} around ${formatShortDate(goalDate)}`
+              ? `Estimated to reach ${fmtWeight(goalWeight)} around ${formatShortDate(goalDate).replace(" ", "\u00A0")}`
               : "Keep your weight steady while you build better habits"}
           </Text>
           {goalDate ? (
@@ -675,7 +714,7 @@ const OnboardingFlowScreen: React.FC = () => {
           {eventNote ? (
             <Text style={{ ...typography.bodyMedium, color: colors.goals.move }}>{eventNote}</Text>
           ) : null}
-          <Text style={{ ...typography.caption, color: colors.goals.muted }}>
+          <Text style={{ ...typography.caption, fontSize: 13, lineHeight: 18, color: colors.goals.muted }}>
             Estimate based on a steady pace of {paceText}. Results vary.
           </Text>
         </MotiView>
@@ -728,11 +767,17 @@ const OnboardingFlowScreen: React.FC = () => {
     }
   };
   const cta = footer();
+  const footerLink =
+    step === "welcome"
+      ? { title: "Already have an account? Sign in", onPress: () => navigation.navigate("Auth", { mode: "restore" }) }
+      : step === "acquisition"
+        ? { title: "Skip", onPress: () => finishQuestions("skipped") }
+        : null;
   const showHeader = stepIndex > 0 && stepIndex <= QUESTION_COUNT;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ui.background }} edges={["top", "bottom"]}>
-      <View style={{ flex: 1, paddingHorizontal: spacing.md }}>
+      <View style={{ flex: 1, paddingHorizontal: ONBOARDING_PADDING }}>
         {showHeader ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 44, marginBottom: spacing.lg }}>
             <TouchableOpacity
@@ -753,41 +798,23 @@ const OnboardingFlowScreen: React.FC = () => {
             <View style={{ width: 36 }} />
           </View>
         ) : (
-          <View style={{ height: spacing.md }} />
+          // Samma höjd som rubrikraden, så att rubrikerna ligger på samma plats på alla steg
+          <View style={{ height: 44 + spacing.lg }} />
         )}
 
         <View key={step} style={{ flex: 1 }}>
           {content[step]()}
         </View>
 
-        {cta ? (
-          <View style={{ paddingBottom: spacing.sm, paddingTop: spacing.sm, opacity: cta.disabled ? 0.4 : 1 }}>
-            <PrimaryButtonComponent title={cta.title} onPress={cta.onPress} disabled={cta.disabled} />
-          </View>
-        ) : null}
-        {step === "welcome" ? (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => navigation.navigate("Auth", { mode: "restore" })}
-            style={{ height: 44, alignItems: "center", justifyContent: "center" }}
-          >
-            <Text style={{ ...typography.cardTitle, color: colors.text.secondary }}>
-              Already have an account? Sign in
-            </Text>
-          </TouchableOpacity>
+        {cta || footerLink ? (
+          <OnboardingFooter link={footerLink}>
+            {cta ? <OnboardingButton title={cta.title} onPress={cta.onPress} disabled={cta.disabled} /> : null}
+          </OnboardingFooter>
         ) : null}
       </View>
     </SafeAreaView>
   );
 };
-
-const cardStyle = {
-  backgroundColor: colors.ui.white,
-  borderRadius: 24,
-  padding: spacing.md,
-  borderWidth: 1,
-  borderColor: colors.ui.cardBorder,
-} as const;
 
 const StatTile: React.FC<{
   icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -801,7 +828,7 @@ const StatTile: React.FC<{
     from={{ opacity: 0, translateY: 14 }}
     animate={{ opacity: 1, translateY: 0 }}
     transition={{ type: "timing", duration: 420, delay, reduceMotion: ReduceMotion.Never }}
-    style={{ ...cardStyle, flex: 1, gap: 6 }}
+    style={{ ...onboardingCard, flex: 1, gap: 6 }}
   >
     <View
       style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: soft, alignItems: "center", justifyContent: "center" }}

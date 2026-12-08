@@ -14,8 +14,6 @@ interface OptionCardProps {
   onPress: () => void;
   /** Position in the list, used to stagger the entrance */
   index?: number;
-  /** Smaller text and padding, for longer labels and multi-select lists */
-  compact?: boolean;
 }
 
 const OptionCard: React.FC<OptionCardProps> = ({
@@ -23,19 +21,18 @@ const OptionCard: React.FC<OptionCardProps> = ({
   active,
   onPress,
   index = 0,
-  compact = false,
 }) => {
   return (
     <MotiView
       from={{ opacity: 0, translateY: 14 }}
-      animate={{ opacity: 1, translateY: 0, scale: active ? 1.02 : 1 }}
+      animate={{ opacity: 1, translateY: 0 }}
       transition={{
         type: "timing",
         duration: 380,
         delay: index * 70,
         reduceMotion: ReduceMotion.Never,
       }}
-      style={{ borderRadius: 18 }}
+      style={{ borderRadius: 16 }}
     >
       <TouchableOpacity
         activeOpacity={0.9}
@@ -49,10 +46,12 @@ const OptionCard: React.FC<OptionCardProps> = ({
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            paddingVertical: compact ? spacing.md : spacing.lg,
-            paddingHorizontal: compact ? spacing.md : spacing.lg,
+            // En storlek för alla val i onboardingen
+            minHeight: 60,
+            paddingVertical: 14,
+            paddingHorizontal: 20,
             gap: spacing.sm,
-            borderRadius: 18,
+            borderRadius: 16,
             backgroundColor: active ? colors.ui.primary : colors.ui.white,
             borderWidth: 1,
             borderColor: active ? colors.ui.primary : colors.ui.cardBorder,
@@ -62,7 +61,7 @@ const OptionCard: React.FC<OptionCardProps> = ({
             style={{
               fontFamily: typography.bodySemiBold.fontFamily,
               fontWeight: "600",
-              fontSize: compact ? 18 : 22,
+              fontSize: 18,
               letterSpacing: -0.3,
               flexShrink: 1,
               color: active ? colors.ui.white : colors.text.primary,

@@ -37,7 +37,7 @@ export const OBSTACLES = [
   },
   {
     id: "time",
-    label: "I don't have time",
+    label: "I don’t have time",
     mirror: "Logging a meal takes a few seconds, and your steps count by themselves.",
   },
   {
@@ -47,7 +47,7 @@ export const OBSTACLES = [
   },
   {
     id: "what_to_eat",
-    label: "I don't know what to eat",
+    label: "I don’t know what to eat",
     mirror: "Every food shows its points, so you can see what fits your day before you eat it.",
   },
 ] as const;

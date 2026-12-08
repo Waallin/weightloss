@@ -388,8 +388,6 @@ function AppContent() {
       const guidePending =
         (await AsyncStorage.getItem(FIRST_DAY_GUIDE_STEP_KEY)) === "pending";
       setResumeFirstDayGuide(guidePending);
-      // Andra sessionen eller senare (dokumentet läses innan totalAppsOpen räknas upp) och onboardingen klar
-      askForTrackingRef.current = !guidePending && Number(userData?.totalAppsOpen ?? 0) >= 1;
       setProfilePending(userData?.profilePending === true);
 
       // Prenumeration och config måste vara kända innan vi bestämmer startskärm,
@@ -407,6 +405,10 @@ function AppContent() {
         premiumLoaded: usePremiumStore.getState().loaded,
       });
       setStartOnPaywall(gate !== "allow" && !guidePending);
+      // ATT: andra sessionen eller senare (dokumentet läses innan totalAppsOpen räknas upp), onboardingen
+      // klar och användaren släpps in i appen. Aldrig ovanpå onboardingen eller betalväggen.
+      askForTrackingRef.current =
+        !guidePending && gate === "allow" && Number(userData?.totalAppsOpen ?? 0) >= 1;
       setAuthState("loggedIn");
       return true;
     } else {

@@ -5,6 +5,7 @@ import { ReduceMotion } from "react-native-reanimated";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "../../../constants/colors";
 import { spacing } from "../../../constants/spacing";
+import { ONBOARDING_CARD_RADIUS } from "./onboardingUI";
 import { textStyles, typography } from "../../../constants/texts";
 
 const ITEMS = [
@@ -34,7 +35,7 @@ const PlanChecklist: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       <View
         style={{
           backgroundColor: colors.ui.white,
-          borderRadius: 24,
+          borderRadius: ONBOARDING_CARD_RADIUS,
           padding: spacing.lg,
           gap: spacing.md,
           borderWidth: 1,

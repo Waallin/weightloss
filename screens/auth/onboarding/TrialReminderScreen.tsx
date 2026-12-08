@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import * as haptics from "expo-haptics";
@@ -10,7 +10,7 @@ import Purchases, { type PurchasesOffering } from "react-native-purchases";
 import { colors } from "../../../constants/colors";
 import { spacing } from "../../../constants/spacing";
 import { textStyles, typography } from "../../../constants/texts";
-import PrimaryButtonComponent from "../../../components/PrimaryButtonComponent";
+import { ONBOARDING_PADDING, OnboardingButton, OnboardingFooter, onboardingCard } from "./onboardingUI";
 import { getNotificationToken } from "../../../services/notifications";
 import { updateDocument } from "../../../services/firebase";
 import { finishFirstDayGuide } from "../../../services/finishFirstDayGuide";
@@ -120,7 +120,7 @@ const TrialReminderScreen = () => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ui.background }} edges={["top", "bottom"]}>
-      <View style={{ flex: 1, paddingHorizontal: spacing.lg }}>
+      <View style={{ flex: 1, paddingHorizontal: ONBOARDING_PADDING }}>
         <View style={{ flex: 1, justifyContent: "center", gap: spacing.lg }}>
           <View
             style={{
@@ -138,8 +138,11 @@ const TrialReminderScreen = () => {
           <Text style={{ ...textStyles.onboardingTitle, textAlign: "center" }}>
             {hasTrial ? "We’ll remind you before your free trial ends" : "Want a nudge to stay on track?"}
           </Text>
-          <View style={{ gap: spacing.md }}>
-            {timeline.map((item, index) => (
+          <View style={{ ...onboardingCard, padding: spacing.lg, gap: spacing.md }}>
+            {timeline.map((item, index) => {
+              // Med provperiod markeras "Today" i tidslinjen; utan provperiod är raderna likvärdiga
+              const highlighted = hasTrial && index === 0;
+              return (
               <MotiView
                 key={item.title}
                 from={{ opacity: 0, translateX: -10 }}
@@ -152,31 +155,32 @@ const TrialReminderScreen = () => {
                     width: 40,
                     height: 40,
                     borderRadius: 20,
-                    backgroundColor: index === 0 ? colors.goals.eat : colors.ui.white,
-                    borderWidth: 1,
-                    borderColor: index === 0 ? colors.goals.eat : colors.ui.cardBorder,
+                    backgroundColor: highlighted ? colors.goals.eat : hasTrial ? colors.ui.white : colors.goals.eatSoft,
+                    borderWidth: hasTrial ? 1 : 0,
+                    borderColor: highlighted ? colors.goals.eat : colors.ui.cardBorder,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <Ionicons name={item.icon} size={20} color={index === 0 ? colors.ui.white : colors.goals.eat} />
+                  <Ionicons name={item.icon} size={20} color={highlighted ? colors.ui.white : colors.goals.eat} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...typography.cardTitle, color: colors.text.primary }}>{item.title}</Text>
                   <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>{item.body}</Text>
                 </View>
               </MotiView>
-            ))}
+              );
+            })}
           </View>
         </View>
-        <PrimaryButtonComponent title={hasTrial ? "Remind me" : "Turn on reminders"} onPress={handleRemind} loading={busy} />
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={goToPaywall}
-          style={{ height: 44, justifyContent: "center", alignItems: "center", marginTop: spacing.xs }}
-        >
-          <Text style={{ ...typography.cardTitle, color: colors.goals.muted }}>Not now</Text>
-        </TouchableOpacity>
+        <OnboardingFooter link={{ title: "Not now", onPress: goToPaywall }}>
+          <OnboardingButton
+            title={hasTrial ? "Remind me" : "Turn on reminders"}
+            icon="notifications-outline"
+            onPress={handleRemind}
+            loading={busy}
+          />
+        </OnboardingFooter>
       </View>
     </SafeAreaView>
   );

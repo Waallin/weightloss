@@ -172,14 +172,22 @@ export const textStyles = {
     color: colors.text.secondary,
   },
 
+  /** Rubrik på alla onboardingskärmar, en storlek överallt */
   onboardingTitle: {
     ...typography.screenTitle,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.4,
     color: colors.text.primary,
   },
 
+  /** Brödtext under rubriken på alla onboardingskärmar */
   onboardingBody: {
-    ...typography.body,
-    color: colors.text.secondary,
+    fontFamily: fonts.primary.medium,
+    fontWeight: "500" as const,
+    fontSize: textSizes.md,
+    lineHeight: 23,
+    color: colors.goals.muted,
   },
 
   listItemTitle: {

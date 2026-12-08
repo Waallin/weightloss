@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Dimensions, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
@@ -9,7 +9,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { AnimatedCircularProgress } from "react-native-circular-progress";
 import { colors } from "../../../constants/colors";
 import { spacing } from "../../../constants/spacing";
-import { typography } from "../../../constants/texts";
+import { textStyles, typography } from "../../../constants/texts";
+import { ONBOARDING_PADDING, OnboardingButton, OnboardingFooter, onboardingCard } from "../../auth/onboarding/onboardingUI";
 import { analyticsEvents } from "../../../constants/analytics";
 import { RootStackParamList } from "../../navigation/types";
 import { trackMixpanelEvent } from "../../../services/mixpanel";
@@ -28,17 +29,10 @@ const currentYear = new Date().getFullYear();
 const RING_SIZE = Math.min(Dimensions.get("window").width * 0.3, 120);
 
 const cardStyle = {
-  backgroundColor: colors.ui.white,
-  borderRadius: 24,
-  padding: spacing.md,
+  ...onboardingCard,
   flexDirection: "row" as const,
   alignItems: "center" as const,
   gap: 14,
-  shadowColor: colors.goals.dark,
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.06,
-  shadowRadius: 24,
-  elevation: 4,
 };
 
 // Visas efter första loggade måltiden i onboardingen (1.4): måltiden mot användarens egen dagsbudget.
@@ -93,7 +87,7 @@ const FirstDayDashboardScreen = () => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ui.background }} edges={["top", "bottom"]}>
-      <View style={{ flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl }}>
+      <View style={{ flex: 1, paddingHorizontal: ONBOARDING_PADDING }}>
         <View style={{ flex: 1, justifyContent: "center" }}>
           <View style={{ alignItems: "center", justifyContent: "center", height: 124 }}>
             <MotiView
@@ -145,28 +139,10 @@ const FirstDayDashboardScreen = () => {
             </MotiView>
           </View>
 
-          <Text
-            style={{
-              ...typography.screenTitle,
-              fontSize: 32,
-              lineHeight: 38,
-              color: colors.text.primary,
-              textAlign: "center",
-              marginTop: spacing.md,
-            }}
-          >
+          <Text style={{ ...textStyles.onboardingTitle, textAlign: "center", marginTop: spacing.lg }}>
             Day 1 is off to a start
           </Text>
-          <Text
-            style={{
-              ...typography.bodyMedium,
-              lineHeight: 21,
-              color: colors.goals.muted,
-              textAlign: "center",
-              marginTop: 8,
-              paddingHorizontal: spacing.md,
-            }}
-          >
+          <Text style={{ ...textStyles.onboardingBody, textAlign: "center", marginTop: spacing.sm }}>
             {meal
               ? `That’s ${mealPoints} of your ${budget} points today. A photo and a few seconds, that’s all it takes.`
               : "Your first meal is logged. A photo and a few seconds, that’s all it takes."}
@@ -262,25 +238,9 @@ const FirstDayDashboardScreen = () => {
           </MotiView>
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={handleStart}
-          disabled={busy}
-          style={{
-            height: 58,
-            borderRadius: 14,
-            backgroundColor: colors.ui.primary,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            marginBottom: spacing.md,
-            opacity: busy ? 0.7 : 1,
-          }}
-        >
-          <Text style={{ ...typography.button, fontSize: 18, color: colors.ui.white }}>Continue</Text>
-          <Ionicons name="arrow-forward" size={22} color={colors.ui.white} />
-        </TouchableOpacity>
+        <OnboardingFooter>
+          <OnboardingButton title="Continue" icon="arrow-forward" iconAfter onPress={handleStart} disabled={busy} />
+        </OnboardingFooter>
       </View>
     </SafeAreaView>
   );
