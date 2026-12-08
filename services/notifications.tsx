@@ -174,7 +174,8 @@ export function handlePaywallNudgeTap(data: any, config: any, isPremium: boolean
 }
 
 // --- Provperioden: påminnelse innan den tar slut ---------------------------------------------
-// Löftet på påminnelseskärmen i onboardingen ("We'll remind you before your free trial ends").
+// Löftet på påminnelseskärmen i onboardingen ("We'll check in with you"): en avstämning två dagar
+// före provperiodens slut. Texten uppmanar att använda appen; slutdatumet står på skärmen.
 export const TRIAL_REMINDER_GROUP = "trial_reminder";
 
 export async function scheduleTrialEndingReminder(expiresAt: Date | string | null | undefined) {
@@ -189,11 +190,10 @@ export async function scheduleTrialEndingReminder(expiresAt: Date | string | nul
     const date = new Date(Math.max(twoDaysBefore, Date.now() + 60 * 60 * 1000));
     if (date.getTime() >= end.getTime()) return;
     await cancelGroup(TRIAL_REMINDER_GROUP);
-    const daysLeft = Math.max(1, Math.round((end.getTime() - date.getTime()) / (24 * 60 * 60 * 1000)));
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: daysLeft === 1 ? "Your free trial ends tomorrow" : `Your free trial ends in ${daysLeft} days`,
-        body: "Kudoo Premium renews after that. You can cancel anytime in your Apple ID settings.",
+        title: "How's it going so far? 💚",
+        body: "Open Kudoo and snap today's meal. Every day you log brings you closer to your goal.",
         data: { group: TRIAL_REMINDER_GROUP },
       },
       trigger: {

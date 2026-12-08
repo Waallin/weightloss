@@ -49,7 +49,7 @@ export function trialDaysInOffering(offering: PurchasesOffering | null | undefin
 
 /**
  * Sista skärmen före betalväggen. Enda stället notisfrågan ställs.
- * Har offeringen en provperiod lovar vi en påminnelse innan den tar slut (schemaläggs vid köpet,
+ * Har offeringen en provperiod lovar vi en avstämning innan den tar slut (schemaläggs vid köpet,
  * se scheduleTrialEndingReminder). Utan provperiod (experimentets variant B) lovas bara dagliga påminnelser.
  */
 const TrialReminderScreen = () => {
@@ -118,7 +118,7 @@ const TrialReminderScreen = () => {
   const timeline = hasTrial
     ? [
         { icon: "lock-open" as const, title: "Today", body: "Full access to your plan.", tag: "Free" },
-        { icon: "notifications" as const, title: `Day ${reminderDay}`, body: "We’ll send you a reminder." },
+        { icon: "notifications" as const, title: `Day ${reminderDay}`, body: "We’ll check in on how it’s going." },
         { icon: "star" as const, title: `Day ${trialDays}`, body: "Your free trial ends. Cancel anytime before." },
       ]
     : [
@@ -137,10 +137,10 @@ const TrialReminderScreen = () => {
             transition={{ type: "timing", duration: 420, delay: 150, reduceMotion: ReduceMotion.Never }}
           >
             <Text style={{ ...textStyles.onboardingTitle, textAlign: "center", marginTop: spacing.lg }}>
-              {hasTrial ? "We’ll remind you before your free trial ends" : "Want a nudge to stay on track?"}
+              {hasTrial ? "We’ll check in with you" : "Want a nudge to stay on track?"}
             </Text>
             <Text style={{ ...textStyles.onboardingBody, textAlign: "center", marginTop: spacing.sm }}>
-              {hasTrial ? "No surprises. You decide before you pay anything." : "Two short nudges a day, nothing more."}
+              {hasTrial ? "No surprises. Your plan and your trial dates, right here." : "Two short nudges a day, nothing more."}
             </Text>
           </MotiView>
           <MotiView
@@ -154,7 +154,7 @@ const TrialReminderScreen = () => {
         </View>
         <OnboardingFooter link={{ title: "Not now", onPress: goToPaywall }}>
           <OnboardingButton
-            title={hasTrial ? "Remind me" : "Turn on reminders"}
+            title={hasTrial ? "Turn on check-ins" : "Turn on reminders"}
             icon="notifications-outline"
             onPress={handleRemind}
             loading={busy}
