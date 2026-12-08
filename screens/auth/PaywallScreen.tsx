@@ -21,7 +21,7 @@ import { resetToMain, resetToProfileRest } from "../../services/paywallNavigatio
 import usePremiumStore from "../../stores/usePremiumStore";
 import useUserStore from "../../stores/useUserStore";
 import useTodayDietStore from "../../stores/useTodayDietStore";
-import { schedulePaywallNudgesOnce } from "../../services/notifications";
+import { schedulePaywallNudgesOnce, scheduleTrialEndingReminder } from "../../services/notifications";
 import { pickFirstMeal } from "../../services/paywallNudges";
 import type { RootStackParamList } from "../navigation/types";
 
@@ -118,6 +118,8 @@ const PaywallScreen: React.FC = () => {
       void logMetaEvent("Subscribe", props);
       if (isTrial) {
         void logTikTokEvent(TikTokEventName.START_TRIAL, undefined, props);
+        // Påminnelseskärmen i onboardingen lovar en notis innan provperioden tar slut
+        void scheduleTrialEndingReminder(entitlement?.expirationDate);
       } else {
         const pkg = offering?.availablePackages.find(
           (p) => p.product.identifier === entitlement?.productIdentifier,

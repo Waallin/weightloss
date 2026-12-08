@@ -1,0 +1,816 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BackHandler, Dimensions, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
+import type { StackNavigationProp } from "@react-navigation/stack";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { MotiView } from "moti";
+import { ReduceMotion } from "react-native-reanimated";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import * as haptics from "expo-haptics";
+import { colors } from "../../../constants/colors";
+import { spacing } from "../../../constants/spacing";
+import { textStyles, typography } from "../../../constants/texts";
+import { analyticsEvents } from "../../../constants/analytics";
+import { ACQUISITION_SOURCES, type AcquisitionSource } from "../../../constants/acquisition";
+import PrimaryButtonComponent from "../../../components/PrimaryButtonComponent";
+import WheelPicker from "../../../components/WheelPicker";
+import UnitToggle from "../../../components/UnitToggle";
+import ProfileStepSection from "../components/ProfileStepSection";
+import OptionCard from "../components/OptionCard";
+import ScanDemo from "../components/ScanDemo";
+import UnderageBlockedScreen, { UNDERAGE_BLOCKED_KEY } from "../UnderageBlockedScreen";
+import GoalGraph from "./GoalGraph";
+import PlanChecklist from "./PlanChecklist";
+import useUnitsStore from "../../../stores/useUnitsStore";
+import { setMixpanelPeopleProperties, trackMixpanelEvent } from "../../../services/mixpanel";
+import { goalFromWeights } from "../../../services/tracking";
+import { calculatePoints } from "../../../services/dietPoints";
+import { createAnonymousAccount } from "../../../services/createAccount";
+import { trackOnboardingStep, type OnboardingStep } from "../../../services/onboardingTracking";
+import { formatNumber } from "../../../utils/goals";
+import {
+  cmToFeetInches,
+  feetInchesToCm,
+  HEIGHT_MAX_CM,
+  HEIGHT_MIN_CM,
+  kgToLb,
+  lbToKg,
+} from "../../../utils/units";
+import {
+  MAIN_GOALS,
+  OBSTACLES,
+  STEP_BANDS,
+  TARGET_EVENTS,
+  birthYearForAgeGroup,
+  estimateGoalDate,
+  formatShortDate,
+  isHealthyGoal,
+  minHealthyWeightKg,
+  projectedWeightAt,
+  stepGoalForBand,
+  targetEventDate,
+  upcomingMonths,
+  type MainGoalId,
+  type ObstacleId,
+  type StepBandId,
+  type TargetEventId,
+} from "../../../utils/onboardingPlan";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const DEMO_SIZE = Math.min(SCREEN_WIDTH * 0.78, 320);
+const GRAPH_WIDTH = SCREEN_WIDTH - spacing.md * 2 - spacing.md * 2;
+const currentYear = new Date().getFullYear();
+
+/** Skärmarna i den här vyn, i ordning. Resten (måltid, steg, påminnelse) ligger i MainStack. */
+const STEPS = [
+  "welcome",
+  "age",
+  "gender",
+  "main_goal",
+  "height",
+  "weight",
+  "goal_weight",
+  "goal_confirm",
+  "target_date",
+  "obstacles",
+  "obstacle_mirror",
+  "current_steps",
+  "acquisition",
+  "building_plan",
+  "plan_ready",
+] as const satisfies readonly OnboardingStep[];
+type Step = (typeof STEPS)[number];
+const QUESTION_COUNT = STEPS.indexOf("acquisition"); // stegen med progressbar
+
+const AGE_GROUPS = [
+  { id: "18-29", label: "18–29" },
+  { id: "30-44", label: "30–44" },
+  { id: "45-59", label: "45–59" },
+  { id: "60+", label: "60+" },
+  { id: "under-18", label: "Under 18" },
+] as const;
+type AgeGroupId = (typeof AGE_GROUPS)[number]["id"];
+
+const GENDERS = [
+  { id: "Female", label: "Female" },
+  { id: "Male", label: "Male" },
+  { id: "Other", label: "Prefer not to say" },
+] as const;
+type GenderId = (typeof GENDERS)[number]["id"];
+
+const WEIGHT_KG = Array.from({ length: 200 - 40 + 1 }, (_, i) => 40 + i);
+const WEIGHT_LB = Array.from({ length: kgToLb(200) - kgToLb(40) + 1 }, (_, i) => kgToLb(40) + i);
+const HEIGHT_CM = Array.from({ length: HEIGHT_MAX_CM - HEIGHT_MIN_CM + 1 }, (_, i) => HEIGHT_MIN_CM + i);
+const FEET = [4, 5, 6, 7];
+const INCHES = Array.from({ length: 12 }, (_, i) => i);
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v)));
+
+const OnboardingFlowScreen: React.FC = () => {
+  const navigation = useNavigation<StackNavigationProp<any>>();
+  const { heightUnit, weightUnit, setHeightUnit, setWeightUnit } = useUnitsStore();
+
+  const [step, setStep] = useState<Step>("welcome");
+  const [blocked, setBlocked] = useState(false);
+  const [ageGroup, setAgeGroup] = useState<AgeGroupId | null>(null);
+  const [gender, setGender] = useState<GenderId | null>(null);
+  const [mainGoal, setMainGoal] = useState<MainGoalId | null>(null);
+  const [height, setHeight] = useState(170);
+  const [startWeight, setStartWeight] = useState(85);
+  const [goalWeight, setGoalWeight] = useState(80);
+  const [goalTouched, setGoalTouched] = useState(false);
+  const [targetEvent, setTargetEvent] = useState<TargetEventId | null>(null);
+  const [eventMonth, setEventMonth] = useState<number>(3);
+  const [obstacles, setObstacles] = useState<ObstacleId[]>([]);
+  const [stepsBand, setStepsBand] = useState<StepBandId | null>(null);
+  const [acquisition, setAcquisition] = useState<AcquisitionSource | null>(null);
+  const [accountState, setAccountState] = useState<"idle" | "creating" | "done" | "failed">("idle");
+  const [checklistDone, setChecklistDone] = useState(false);
+  const advancingRef = useRef(false);
+
+  const stepIndex = STEPS.indexOf(step);
+  const isLb = weightUnit === "lb";
+  const minHealthy = minHealthyWeightKg(height);
+  const goalBlocked = goalWeight < startWeight && !isHealthyGoal(goalWeight, height);
+  const lossKg = Math.max(0, startWeight - goalWeight);
+  const stepGoal = stepGoalForBand(stepsBand);
+  const birthYear = birthYearForAgeGroup(ageGroup ?? "");
+  const dailyPoints = calculatePoints(startWeight, height, currentYear - birthYear, gender ?? "Other", 0).total;
+  const goalDate = useMemo(() => estimateGoalDate(startWeight, goalWeight), [startWeight, goalWeight]);
+  const eventDate = useMemo(
+    () => targetEventDate(targetEvent, eventMonth),
+    [targetEvent, eventMonth],
+  );
+  const months = useMemo(() => upcomingMonths(), []);
+
+  const fmtWeight = (kg: number) => (isLb ? `${kgToLb(kg)} lb` : `${Math.round(kg)} kg`);
+  const fmtLoss = (kg: number) => (isLb ? `${kgToLb(kg)} lb` : `${Math.round(kg * 10) / 10} kg`);
+  const paceText = isLb ? "about 1 lb a week" : "about 0.5 kg a week";
+
+  // Målvikten följer dagens vikt (5 kg mindre, aldrig under ett hälsosamt BMI) tills användaren väljer själv
+  useEffect(() => {
+    if (goalTouched) return;
+    const suggested = Math.max(minHealthy, startWeight - 5);
+    setGoalWeight(Math.min(startWeight, suggested));
+  }, [startWeight, minHealthy, goalTouched]);
+
+  useEffect(() => {
+    trackMixpanelEvent(analyticsEvents.onboardingViewed);
+  }, []);
+
+  useEffect(() => {
+    if (blocked) return;
+    trackOnboardingStep(step);
+    if (step === "plan_ready") trackMixpanelEvent(analyticsEvents.planReadyViewed, { version: "1.4" });
+  }, [step, blocked]);
+
+  const goTo = (next: Step) => {
+    haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
+    setStep(next);
+  };
+  const next = () => goTo(STEPS[Math.min(stepIndex + 1, STEPS.length - 1)]);
+
+  const canGoBack = stepIndex > 0 && step !== "building_plan" && step !== "plan_ready";
+  const back = useCallback(() => {
+    if (!canGoBack) return true;
+    setStep(STEPS[stepIndex - 1]);
+    return true;
+  }, [canGoBack, stepIndex]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", back);
+    return () => sub.remove();
+  }, [back]);
+
+  /** Val med ett tryck: valet syns en kort stund, sedan nästa skärm */
+  const chooseAndAdvance = (apply: () => void, then?: () => void) => {
+    if (advancingRef.current) return;
+    advancingRef.current = true;
+    apply();
+    setTimeout(() => {
+      advancingRef.current = false;
+      if (then) then();
+      else next();
+    }, 250);
+  };
+
+  const chooseAge = (group: AgeGroupId) =>
+    chooseAndAdvance(
+      () => setAgeGroup(group),
+      () => {
+        if (group !== "under-18") {
+          next();
+          return;
+        }
+        // Under 18: spärren sparas så att den gäller även efter omstart (App.tsx läser nyckeln)
+        trackMixpanelEvent(analyticsEvents.underageBlocked);
+        AsyncStorage.setItem(UNDERAGE_BLOCKED_KEY, "true").catch(() => {});
+        setBlocked(true);
+      },
+    );
+
+  const profile = () => ({
+    birthYear,
+    ageGroup,
+    gender: gender ?? "Other",
+    height,
+    startWeight,
+    goalWeight,
+    currentWeight: startWeight,
+    mainGoal,
+    targetEvent: targetEvent ?? "none",
+    targetDate: eventDate ? eventDate.toISOString() : null,
+    obstacles,
+    stepsBand,
+    stepGoal,
+    acquisitionSource: acquisition ?? "skipped",
+    onboardingVersion: "1.4",
+  });
+
+  const createAccount = async () => {
+    setAccountState("creating");
+    try {
+      await createAnonymousAccount(profile());
+      setAccountState("done");
+    } catch (error) {
+      console.log("Could not create account:", error);
+      setAccountState("failed");
+    }
+  };
+
+  /** Sista frågan besvarad: spara svaren i Mixpanel och bygg planen (kontot skapas under tiden) */
+  const finishQuestions = (source: AcquisitionSource) => {
+    setAcquisition(source);
+    const { goal_type, weight_goal_band } = goalFromWeights(startWeight, goalWeight);
+    const props = {
+      age_group: ageGroup,
+      gender: gender ?? "Other",
+      goal_type,
+      weight_goal_band,
+      main_goal: mainGoal,
+      target_event: targetEvent ?? "none",
+      obstacles,
+      steps_band: stepsBand,
+      step_goal: stepGoal,
+    };
+    trackMixpanelEvent(analyticsEvents.acquisitionSourceAnswered, { source, skipped: source === "skipped" });
+    trackMixpanelEvent(analyticsEvents.profileDetailsCompleted, { ...props, phase: "pre_paywall" });
+    trackMixpanelEvent(analyticsEvents.onboardingCompleted, { version: "1.4" });
+    setMixpanelPeopleProperties({ ...props, acquisition_source: source });
+    setStep("building_plan");
+  };
+
+  // Kontot skapas när laddaren startar. acquisition är satt i samma render som steget byts.
+  useEffect(() => {
+    if (step === "building_plan" && accountState === "idle") void createAccount();
+  }, [step, accountState]);
+
+  useEffect(() => {
+    if (step === "building_plan" && checklistDone && accountState === "done") {
+      haptics.notificationAsync(haptics.NotificationFeedbackType.Success);
+      setStep("plan_ready");
+    }
+  }, [step, checklistDone, accountState]);
+
+  const startFirstMeal = () => {
+    haptics.impactAsync(haptics.ImpactFeedbackStyle.Medium);
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "MainStack", state: { routes: [{ name: "FirstDayGuide" }] } }],
+    });
+  };
+
+  if (blocked) return <UnderageBlockedScreen />;
+
+  // --- Skärmarna ---------------------------------------------------------------------------
+
+  const weightWheel = (valueKg: number, onChange: (kg: number) => void, maxKg = 200) =>
+    isLb ? (
+      <WheelPicker<number>
+        data={WEIGHT_LB.filter((lb) => lb <= kgToLb(maxKg))}
+        value={clamp(kgToLb(valueKg), kgToLb(40), kgToLb(maxKg))}
+        onChange={(lb) => onChange(lbToKg(lb))}
+        getLabel={(lb) => `${lb} lb`}
+      />
+    ) : (
+      <WheelPicker<number>
+        data={WEIGHT_KG.filter((kg) => kg <= Math.ceil(maxKg))}
+        value={clamp(valueKg, 40, Math.ceil(maxKg))}
+        onChange={onChange}
+        getLabel={(kg) => `${kg} kg`}
+      />
+    );
+
+  const weightToggle = (
+    <View style={{ marginBottom: spacing.md, alignItems: "center" }}>
+      <UnitToggle options={["lb", "kg"] as const} value={weightUnit} onChange={setWeightUnit} />
+    </View>
+  );
+
+  const renderWelcome = () => (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: DEMO_SIZE, height: DEMO_SIZE, marginBottom: spacing.lg }}>
+        <ScanDemo width={DEMO_SIZE} />
+      </View>
+      <Text style={{ ...textStyles.onboardingTitle, textAlign: "center", marginBottom: spacing.sm }}>
+        Lose weight without counting calories
+      </Text>
+      <Text style={{ ...textStyles.onboardingBody, textAlign: "center", lineHeight: 22, paddingHorizontal: spacing.sm }}>
+        Snap a photo of your food and get your points. Answer a few questions and we’ll build your plan.
+      </Text>
+    </View>
+  );
+
+  const renderAge = () => (
+    <ProfileStepSection title="How old are you?" description="Kudoo is made for adults, and age changes your daily points.">
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {AGE_GROUPS.map((g, i) => (
+          <OptionCard key={g.id} index={i} label={g.label} active={ageGroup === g.id} onPress={() => chooseAge(g.id)} />
+        ))}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderGender = () => (
+    <ProfileStepSection title="What’s your sex?" description="We use this to set your daily points.">
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {GENDERS.map((g, i) => (
+          <OptionCard
+            key={g.id}
+            index={i}
+            label={g.label}
+            active={gender === g.id}
+            onPress={() => chooseAndAdvance(() => setGender(g.id))}
+          />
+        ))}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderMainGoal = () => (
+    <ProfileStepSection title="What’s your main goal?" description="Pick the one that matters most right now.">
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {MAIN_GOALS.map((g, i) => (
+          <OptionCard
+            key={g.id}
+            index={i}
+            compact
+            label={g.label}
+            active={mainGoal === g.id}
+            onPress={() => chooseAndAdvance(() => setMainGoal(g.id))}
+          />
+        ))}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderHeight = () => {
+    const { feet, inches } = cmToFeetInches(height);
+    return (
+      <ProfileStepSection title="How tall are you?" description="Helps us set your daily points.">
+        <View style={{ width: "100%", alignItems: "center" }}>
+          <View style={{ marginBottom: spacing.md }}>
+            <UnitToggle options={["ft", "cm"] as const} value={heightUnit} onChange={setHeightUnit} />
+          </View>
+          {heightUnit === "ft" ? (
+            <View style={{ flexDirection: "row", gap: spacing.xl, justifyContent: "center" }}>
+              <WheelPicker<number>
+                data={FEET}
+                value={clamp(feet, 4, 7)}
+                onChange={(ft) => setHeight(feetInchesToCm(ft, inches))}
+                getLabel={(ft) => `${ft} ft`}
+              />
+              <WheelPicker<number>
+                data={INCHES}
+                value={inches}
+                onChange={(inch) => setHeight(feetInchesToCm(feet, inch))}
+                getLabel={(inch) => `${inch} in`}
+              />
+            </View>
+          ) : (
+            <WheelPicker<number>
+              data={HEIGHT_CM}
+              value={clamp(height, HEIGHT_MIN_CM, HEIGHT_MAX_CM)}
+              onChange={setHeight}
+              getLabel={(cm) => `${cm} cm`}
+            />
+          )}
+        </View>
+      </ProfileStepSection>
+    );
+  };
+
+  const renderWeight = () => (
+    <ProfileStepSection title="What do you weigh today?" description="No pressure. It’s just a starting point.">
+      <View style={{ width: "100%", alignItems: "center" }}>
+        {weightToggle}
+        {weightWheel(startWeight, setStartWeight)}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderGoalWeight = () => (
+    <ProfileStepSection title="What’s your goal weight?" description="You can change it anytime.">
+      <View style={{ width: "100%", alignItems: "center" }}>
+        {weightToggle}
+        {weightWheel(
+          goalWeight,
+          (kg) => {
+            setGoalTouched(true);
+            setGoalWeight(kg);
+          },
+          startWeight,
+        )}
+        <View style={{ minHeight: 70, marginTop: spacing.md, width: "100%" }}>
+          {goalBlocked ? (
+            <View
+              style={{
+                backgroundColor: colors.ui.accentSoft,
+                borderRadius: 16,
+                padding: spacing.md,
+                gap: 4,
+              }}
+            >
+              <Text style={{ ...typography.cardTitle, color: colors.text.primary }}>Let’s pick a healthier goal</Text>
+              <Text style={{ ...typography.bodyMedium, color: colors.goals.muted, lineHeight: 20 }}>
+                For your height, a healthy weight starts at about {fmtWeight(minHealthy)}.
+              </Text>
+            </View>
+          ) : (
+            <Text style={{ ...typography.cardTitle, color: colors.goals.eat, textAlign: "center" }}>
+              {lossKg > 0 ? `That’s ${fmtLoss(lossKg)} to go.` : "Keep your weight where it is."}
+            </Text>
+          )}
+        </View>
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderGoalConfirm = () => (
+    <ProfileStepSection
+      title={lossKg > 0 ? `${fmtLoss(lossKg)} is a realistic goal` : "Staying steady is a great goal"}
+      description={
+        lossKg > 0
+          ? `A steady pace of ${paceText} is what lasts. No crash diets.`
+          : "Kudoo helps you keep it steady with better food choices and more steps."
+      }
+    >
+      {lossKg > 0 ? (
+        <View style={cardStyle}>
+          <GoalGraph
+            width={GRAPH_WIDTH}
+            height={140}
+            startLabel={fmtWeight(startWeight)}
+            goalLabel={fmtWeight(goalWeight)}
+            startCaption="Today"
+            goalCaption="Your goal"
+          />
+        </View>
+      ) : null}
+    </ProfileStepSection>
+  );
+
+  const renderTargetDate = () => {
+    const needsMonth = targetEvent === "holiday" || targetEvent === "event";
+    return (
+      <ProfileStepSection title="Anything you’re working towards?" description="We’ll mark it on your plan.">
+        <ScrollView style={{ width: "100%" }} contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md }} showsVerticalScrollIndicator={false}>
+          {TARGET_EVENTS.map((e, i) => (
+            <OptionCard
+              key={e.id}
+              index={i}
+              compact
+              label={e.label}
+              active={targetEvent === e.id}
+              onPress={() => {
+                if (e.id === "holiday" || e.id === "event") {
+                  setTargetEvent(e.id);
+                  return;
+                }
+                chooseAndAdvance(() => setTargetEvent(e.id));
+              }}
+            />
+          ))}
+          {needsMonth ? (
+            <View style={{ alignItems: "center", marginTop: spacing.sm }}>
+              <Text style={{ ...typography.cardTitle, color: colors.text.primary, marginBottom: spacing.xs }}>When is it?</Text>
+              <WheelPicker<number>
+                data={months.map((m) => m.offset)}
+                value={eventMonth}
+                onChange={setEventMonth}
+                getLabel={(o) => months.find((m) => m.offset === o)?.label ?? ""}
+                height={150}
+              />
+            </View>
+          ) : null}
+        </ScrollView>
+      </ProfileStepSection>
+    );
+  };
+
+  const renderObstacles = () => (
+    <ProfileStepSection title="What’s made it hard before?" description="Pick as many as you like.">
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {OBSTACLES.map((o, i) => {
+          const active = obstacles.includes(o.id);
+          return (
+            <OptionCard
+              key={o.id}
+              index={i}
+              compact
+              label={o.label}
+              active={active}
+              onPress={() =>
+                setObstacles((prev) => (active ? prev.filter((x) => x !== o.id) : [...prev, o.id]))
+              }
+            />
+          );
+        })}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderMirror = () => {
+    const chosen = OBSTACLES.filter((o) => obstacles.includes(o.id));
+    return (
+      <ProfileStepSection title="Here’s how Kudoo helps" description="Built around what’s got in your way.">
+        <ScrollView style={{ width: "100%" }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+          {chosen.map((o, i) => (
+            <MotiView
+              key={o.id}
+              from={{ opacity: 0, translateY: 12 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ type: "timing", duration: 380, delay: i * 120, reduceMotion: ReduceMotion.Never }}
+              style={{ ...cardStyle, gap: 6 }}
+            >
+              <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>{o.label}</Text>
+              <Text style={{ ...typography.cardTitle, color: colors.text.primary, lineHeight: 22 }}>{o.mirror}</Text>
+            </MotiView>
+          ))}
+        </ScrollView>
+      </ProfileStepSection>
+    );
+  };
+
+  const renderCurrentSteps = () => (
+    <ProfileStepSection
+      title="How much do you walk on a normal day?"
+      description="We’ll set your step goal close to where you are today."
+    >
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {STEP_BANDS.map((b, i) => (
+          <OptionCard
+            key={b.id}
+            index={i}
+            label={`${b.label} steps`}
+            compact
+            active={stepsBand === b.id}
+            onPress={() => chooseAndAdvance(() => setStepsBand(b.id))}
+          />
+        ))}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderAcquisition = () => (
+    <ProfileStepSection title="One last thing…" description="Where did you hear about Kudoo?">
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {ACQUISITION_SOURCES.map((s, i) => (
+          <OptionCard
+            key={s.id}
+            index={i}
+            compact
+            label={s.label}
+            active={acquisition === s.id}
+            onPress={() => chooseAndAdvance(() => setAcquisition(s.id), () => finishQuestions(s.id))}
+          />
+        ))}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => finishQuestions("skipped")}
+          style={{ height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ ...typography.cardTitle, color: colors.text.secondary }}>Skip</Text>
+        </TouchableOpacity>
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderBuilding = () =>
+    accountState === "failed" ? (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md }}>
+        <Text style={{ ...typography.bodyMedium, color: colors.text.secondary, textAlign: "center" }}>
+          We couldn’t save your plan. Check your connection and try again.
+        </Text>
+      </View>
+    ) : (
+      <PlanChecklist onDone={() => setChecklistDone(true)} />
+    );
+
+  const renderPlanReady = () => {
+    const eventLabel = TARGET_EVENTS.find((e) => e.id === targetEvent)?.label;
+    const now = Date.now();
+    let marker: { at: number; label: string } | null = null;
+    let eventNote: string | null = null;
+    if (goalDate && eventDate && eventLabel) {
+      const span = goalDate.getTime() - now;
+      const at = (eventDate.getTime() - now) / span;
+      if (at > 0 && at < 1) {
+        marker = { at, label: `${eventLabel}: ~${fmtWeight(projectedWeightAt(startWeight, goalWeight, eventDate))}` };
+      } else if (at >= 1) {
+        eventNote = `Estimated to reach your goal before ${eventLabel.replace(/^A /, "your ")}.`;
+      }
+    }
+    return (
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.lg, gap: spacing.md }} showsVerticalScrollIndicator={false}>
+        <MotiView
+          from={{ opacity: 0, translateY: 10 }}
+          animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: "timing", duration: 420, reduceMotion: ReduceMotion.Never }}
+        >
+          <Text style={{ ...textStyles.onboardingTitle, fontSize: 32, lineHeight: 38 }}>Your plan is ready</Text>
+        </MotiView>
+
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <StatTile
+            icon="food-apple-outline"
+            color={colors.goals.eat}
+            soft={colors.goals.eatSoft}
+            value={formatNumber(dailyPoints)}
+            unit="points a day"
+            delay={150}
+          />
+          <StatTile
+            icon="walk"
+            color={colors.goals.move}
+            soft={colors.goals.moveSoft}
+            value={formatNumber(stepGoal)}
+            unit="steps a day"
+            delay={260}
+          />
+        </View>
+
+        <MotiView
+          from={{ opacity: 0, translateY: 14 }}
+          animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: "timing", duration: 450, delay: 380, reduceMotion: ReduceMotion.Never }}
+          style={{ ...cardStyle, gap: spacing.md }}
+        >
+          <Text style={{ ...typography.cardTitle, fontSize: 19, lineHeight: 25, color: colors.text.primary }}>
+            {goalDate
+              ? `Estimated to reach ${fmtWeight(goalWeight)} around ${formatShortDate(goalDate)}`
+              : "Keep your weight steady while you build better habits"}
+          </Text>
+          {goalDate ? (
+            <GoalGraph
+              width={GRAPH_WIDTH}
+              startLabel={fmtWeight(startWeight)}
+              goalLabel={fmtWeight(goalWeight)}
+              startCaption="Today"
+              goalCaption={formatShortDate(goalDate)}
+              marker={marker}
+            />
+          ) : null}
+          {eventNote ? (
+            <Text style={{ ...typography.bodyMedium, color: colors.goals.move }}>{eventNote}</Text>
+          ) : null}
+          <Text style={{ ...typography.caption, color: colors.goals.muted }}>
+            Estimate based on a steady pace of {paceText}. Results vary.
+          </Text>
+        </MotiView>
+      </ScrollView>
+    );
+  };
+
+  const content: Record<Step, () => React.ReactNode> = {
+    welcome: renderWelcome,
+    age: renderAge,
+    gender: renderGender,
+    main_goal: renderMainGoal,
+    height: renderHeight,
+    weight: renderWeight,
+    goal_weight: renderGoalWeight,
+    goal_confirm: renderGoalConfirm,
+    target_date: renderTargetDate,
+    obstacles: renderObstacles,
+    obstacle_mirror: renderMirror,
+    current_steps: renderCurrentSteps,
+    acquisition: renderAcquisition,
+    building_plan: renderBuilding,
+    plan_ready: renderPlanReady,
+  };
+
+  // Knappen längst ner. Steg som besvaras med ett tryck har ingen.
+  const footer = (): { title: string; onPress: () => void; disabled?: boolean } | null => {
+    switch (step) {
+      case "welcome":
+        return { title: "Get my plan", onPress: next };
+      case "height":
+      case "weight":
+      case "goal_confirm":
+      case "obstacle_mirror":
+        return { title: "Continue", onPress: next };
+      case "goal_weight":
+        return { title: "Continue", onPress: next, disabled: goalBlocked };
+      case "target_date":
+        return targetEvent === "holiday" || targetEvent === "event"
+          ? { title: "Continue", onPress: next }
+          : null;
+      case "obstacles":
+        return { title: "Continue", onPress: next, disabled: obstacles.length === 0 };
+      case "building_plan":
+        return accountState === "failed" ? { title: "Try again", onPress: () => void createAccount() } : null;
+      case "plan_ready":
+        return { title: "Let’s try it", onPress: startFirstMeal };
+      default:
+        return null;
+    }
+  };
+  const cta = footer();
+  const showHeader = stepIndex > 0 && stepIndex <= QUESTION_COUNT;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.ui.background }} edges={["top", "bottom"]}>
+      <View style={{ flex: 1, paddingHorizontal: spacing.md }}>
+        {showHeader ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 44, marginBottom: spacing.lg }}>
+            <TouchableOpacity
+              onPress={back}
+              hitSlop={12}
+              accessibilityLabel="Back"
+              style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
+            >
+              <Ionicons name="chevron-back" size={26} color={colors.text.primary} />
+            </TouchableOpacity>
+            <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: "#E8E8EE", overflow: "hidden" }}>
+              <MotiView
+                animate={{ width: `${(stepIndex / QUESTION_COUNT) * 100}%` }}
+                transition={{ type: "timing", duration: 300, reduceMotion: ReduceMotion.Never }}
+                style={{ height: "100%", backgroundColor: colors.ui.primary, borderRadius: 4 }}
+              />
+            </View>
+            <View style={{ width: 36 }} />
+          </View>
+        ) : (
+          <View style={{ height: spacing.md }} />
+        )}
+
+        <View key={step} style={{ flex: 1 }}>
+          {content[step]()}
+        </View>
+
+        {cta ? (
+          <View style={{ paddingBottom: spacing.sm, paddingTop: spacing.sm, opacity: cta.disabled ? 0.4 : 1 }}>
+            <PrimaryButtonComponent title={cta.title} onPress={cta.onPress} disabled={cta.disabled} />
+          </View>
+        ) : null}
+        {step === "welcome" ? (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate("Auth", { mode: "restore" })}
+            style={{ height: 44, alignItems: "center", justifyContent: "center" }}
+          >
+            <Text style={{ ...typography.cardTitle, color: colors.text.secondary }}>
+              Already have an account? Sign in
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const cardStyle = {
+  backgroundColor: colors.ui.white,
+  borderRadius: 24,
+  padding: spacing.md,
+  borderWidth: 1,
+  borderColor: colors.ui.cardBorder,
+} as const;
+
+const StatTile: React.FC<{
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+  color: string;
+  soft: string;
+  value: string;
+  unit: string;
+  delay: number;
+}> = ({ icon, color, soft, value, unit, delay }) => (
+  <MotiView
+    from={{ opacity: 0, translateY: 14 }}
+    animate={{ opacity: 1, translateY: 0 }}
+    transition={{ type: "timing", duration: 420, delay, reduceMotion: ReduceMotion.Never }}
+    style={{ ...cardStyle, flex: 1, gap: 6 }}
+  >
+    <View
+      style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: soft, alignItems: "center", justifyContent: "center" }}
+    >
+      <MaterialCommunityIcons name={icon} size={22} color={color} />
+    </View>
+    <Text style={{ ...typography.displayNumeric, fontSize: 30, lineHeight: 36, color }}>{value}</Text>
+    <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>{unit}</Text>
+  </MotiView>
+);
+
+export default OnboardingFlowScreen;

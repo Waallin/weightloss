@@ -14,11 +14,16 @@ import { analyticsEvents } from "../../../constants/analytics";
 import { RootStackParamList } from "../../navigation/types";
 import { trackMixpanelEvent } from "../../../services/mixpanel";
 import { useTodaySteps } from "../../../services/healthkit";
-import { maybeAskForStoreReview } from "../../../services/storeReview";
+import { calculatePoints } from "../../../services/dietPoints";
+import { trackOnboardingStep } from "../../../services/onboardingTracking";
+import useTodayProgressStore from "../../../stores/useTodayProgressStore";
+import useUserStore from "../../../stores/useUserStore";
 import useConfettiStore from "../../../stores/useConfettiStore";
 import useTodayDietStore from "../../../stores/useTodayDietStore";
 import useHealthConnected from "../../../hooks/useHealthConnected";
-import { STEP_GOAL, formatNumber, ptsWord } from "../../../utils/goals";
+import { formatNumber, personalStepGoal, ptsWord } from "../../../utils/goals";
+
+const currentYear = new Date().getFullYear();
 
 const RING_SIZE = Math.min(Dimensions.get("window").width * 0.3, 120);
 
@@ -36,8 +41,8 @@ const cardStyle = {
   elevation: 4,
 };
 
-// Visas efter första loggade måltiden, precis före paywallen. Inga "points left"-siffror:
-// profilen är ofylld här så dagsbudgeten bygger på standardvärden.
+// Visas efter första loggade måltiden i onboardingen (1.4): måltiden mot användarens egen dagsbudget.
+// Profilen är ifylld redan före kontot, så budgeten är personlig. Ingen betygsfråga här (före betalväggen).
 const FirstDayDashboardScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const { todayDiet } = useTodayDietStore();
@@ -49,16 +54,27 @@ const FirstDayDashboardScreen = () => {
   const meal = Array.isArray(todayDiet) && todayDiet.length > 0 ? todayDiet[todayDiet.length - 1] : null;
   const mealPoints = Number(meal?.points ?? 0);
   const showSteps = healthConnected;
-  const stepsFill = Math.min(100, (todaySteps / STEP_GOAL) * 100);
+  const { user } = useUserStore();
+  const { todayProgress } = useTodayProgressStore();
+  const stepGoal = personalStepGoal(user);
+  const stepsFill = Math.min(100, (todaySteps / stepGoal) * 100);
+  const budget =
+    Number(todayProgress?.points?.total) ||
+    calculatePoints(
+      user?.currentWeight ?? user?.startWeight ?? 0,
+      user?.height ?? 0,
+      currentYear - (user?.birthYear ?? currentYear),
+      user?.gender ?? "Male",
+      0,
+    ).total;
 
   useEffect(() => {
     haptics.notificationAsync(haptics.NotificationFeedbackType.Success);
     setVisibleConfetti(true);
-    // Efter konfettin och bocken, medan användaren fortfarande är på dashboarden
-    void maybeAskForStoreReview("day1_dashboard", 2800);
   }, []);
 
   useEffect(() => {
+    trackOnboardingStep("meal_result", { meal_points: mealPoints, budget });
     trackMixpanelEvent(analyticsEvents.day1DashboardViewed, {
       has_steps: showSteps,
       steps: todaySteps,
@@ -71,7 +87,7 @@ const FirstDayDashboardScreen = () => {
     setBusy(true);
     haptics.impactAsync(haptics.ImpactFeedbackStyle.Medium);
     trackMixpanelEvent(analyticsEvents.day1DashboardCtaTapped);
-    navigation.navigate("AcquisitionSource");
+    navigation.navigate("OnboardingSteps");
     setBusy(false);
   };
 
@@ -151,7 +167,9 @@ const FirstDayDashboardScreen = () => {
               paddingHorizontal: spacing.md,
             }}
           >
-            Your first meal is logged. This is all it takes, a photo and a few seconds.
+            {meal
+              ? `That’s ${mealPoints} of your ${budget} points today. A photo and a few seconds, that’s all it takes.`
+              : "Your first meal is logged. A photo and a few seconds, that’s all it takes."}
           </Text>
 
           <View style={{ marginTop: spacing.lg, gap: spacing.md }}>
@@ -214,7 +232,7 @@ const FirstDayDashboardScreen = () => {
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>Steps today</Text>
                   <Text style={{ ...typography.cardTitle, color: colors.text.primary, marginTop: 2 }}>
-                    {formatNumber(todaySteps)} of {formatNumber(STEP_GOAL)}
+                    {formatNumber(todaySteps)} of {formatNumber(stepGoal)}
                   </Text>
                 </View>
               </MotiView>
@@ -225,45 +243,21 @@ const FirstDayDashboardScreen = () => {
             from={{ opacity: 0, translateY: 16 }}
             animate={{ opacity: 1, translateY: 0 }}
             transition={{ type: "timing", duration: 450, delay: 450 }}
-            style={{
-              ...cardStyle,
-              marginTop: spacing.md,
-              borderWidth: 1,
-              borderColor: colors.goals.eatSoft,
-              borderLeftWidth: 4,
-              borderLeftColor: colors.goals.eatRing,
-            }}
+            style={{ ...cardStyle, marginTop: spacing.md, flexDirection: "column", alignItems: "stretch", gap: 10 }}
           >
-            <View
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 14,
-                backgroundColor: colors.goals.eatSoft,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Ionicons name="sparkles" size={22} color={colors.goals.eatRing} />
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+              <Text style={{ ...typography.cardTitle, color: colors.text.primary }}>Today’s points</Text>
+              <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>
+                {Math.max(0, budget - mealPoints)} left of {budget}
+              </Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  ...typography.bodySemiBold,
-                  fontSize: 12,
-                  letterSpacing: 0.8,
-                  textTransform: "uppercase",
-                  color: colors.goals.eatRing,
-                }}
-              >
-                Up next
-              </Text>
-              <Text style={{ ...typography.cardTitle, color: colors.text.primary, marginTop: 2 }}>
-                Make your points yours
-              </Text>
-              <Text style={{ ...typography.bodyMedium, lineHeight: 19, color: colors.goals.muted, marginTop: 2 }}>
-                Add your height, weight and age so they fit you.
-              </Text>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.goals.ringTrack, overflow: "hidden" }}>
+              <MotiView
+                from={{ width: "0%" }}
+                animate={{ width: `${Math.min(100, (mealPoints / Math.max(budget, 1)) * 100)}%` }}
+                transition={{ type: "timing", duration: 800, delay: 650 }}
+                style={{ height: "100%", borderRadius: 5, backgroundColor: colors.goals.eatRing }}
+              />
             </View>
           </MotiView>
         </View>
@@ -284,7 +278,7 @@ const FirstDayDashboardScreen = () => {
             opacity: busy ? 0.7 : 1,
           }}
         >
-          <Text style={{ ...typography.button, fontSize: 18, color: colors.ui.white }}>Start my journey</Text>
+          <Text style={{ ...typography.button, fontSize: 18, color: colors.ui.white }}>Continue</Text>
           <Ionicons name="arrow-forward" size={22} color={colors.ui.white} />
         </TouchableOpacity>
       </View>

@@ -7,6 +7,14 @@ export const STEP_GOAL = STREAK_STEP_GOAL;
 export const BONUS_STEP_GOAL = 10000;
 /** Tredje varvet 10 000 → 15 000 steg (guld). */
 export const TRIPLE_STEP_GOAL = 15000;
+/**
+ * Användarens personliga stegmål från onboardingen (1.4), för ringen på hemskärmen.
+ * Konton utan svar har STEP_GOAL. Vänstreaken och historiken räknar alltid STEP_GOAL.
+ */
+export const personalStepGoal = (user?: { stepGoal?: unknown } | null): number => {
+  const goal = Number(user?.stepGoal);
+  return Number.isFinite(goal) && goal >= 1000 && goal <= BONUS_STEP_GOAL ? goal : STEP_GOAL;
+};
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

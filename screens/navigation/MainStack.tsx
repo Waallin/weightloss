@@ -16,7 +16,8 @@ import ScanFoodScreen from "../main/diet/ScanFoodScreen";
 import BarcodeScanScreen from "../main/diet/BarcodeScanScreen";
 import ManualFoodScreen from "../main/diet/ManualFoodScreen";
 import FirstDayGuideScreen from "../main/home/FirstDayGuideScreen";
-import AcquisitionSourceScreen from "../auth/AcquisitionSourceScreen";
+import OnboardingStepsScreen from "../auth/onboarding/OnboardingStepsScreen";
+import TrialReminderScreen from "../auth/onboarding/TrialReminderScreen";
 import FirstDayDashboardScreen from "../main/home/FirstDayDashboardScreen";
 import SettingsScreen from "../main/settings/SettingsScreen";
 import MoveGoalRewardScreen from "../main/home/MoveGoalRewardScreen";
@@ -61,8 +62,13 @@ export const MainStack: React.FC<MainStackProps> = ({
         options={{ headerShown: false, gestureEnabled: false }}
       />
       <Stack.Screen
-        name="AcquisitionSource"
-        component={AcquisitionSourceScreen}
+        name="OnboardingSteps"
+        component={OnboardingStepsScreen}
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="TrialReminder"
+        component={TrialReminderScreen}
         options={{ headerShown: false, gestureEnabled: false }}
       />
       <Stack.Screen

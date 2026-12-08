@@ -41,7 +41,7 @@ import {
   BONUS_STEP_GOAL,
   TRIPLE_STEP_GOAL,
   DayDoc,
-  STEP_GOAL,
+  personalStepGoal,
   buildWeek,
   formatNumber,
   getJourneyPosition,
@@ -67,6 +67,7 @@ const HomeScreen = () => {
   const { todayDiet } = useTodayDietStore();
   const todaySteps = useTodaySteps();
   const { user } = useUserStore();
+  const stepGoal = personalStepGoal(user);
   const { connected: healthConnected, markRequested } = useHealthConnected(todaySteps);
   const [connectVisible, setConnectVisible] = useState(false);
   const [days, setDays] = useState<DayDoc[]>([]);
@@ -85,11 +86,11 @@ const HomeScreen = () => {
 
   useEffect(() => {
     if (rewardShownRef.current) return;
-    if (todaySteps >= STEP_GOAL && todayProgress?.completion?.steps === false) {
+    if (todaySteps >= stepGoal && todayProgress?.completion?.steps === false) {
       rewardShownRef.current = true;
       navigation.navigate("MoveGoalReward", { steps: todaySteps });
     }
-  }, [todaySteps, todayProgress?.completion?.steps, navigation]);
+  }, [todaySteps, stepGoal, todayProgress?.completion?.steps, navigation]);
 
   const handleSyncToday = useCallback(async () => {
     if (!user?.email) return;
@@ -146,11 +147,11 @@ const HomeScreen = () => {
   const leftPts = kcalMode ? left / 100 : left;
   const mealsCount = todayDiet?.length ?? 0;
   const steps = todayProgress?.progress?.steps ?? todaySteps ?? 0;
-  const moveDone = healthConnected && steps >= STEP_GOAL;
-  // Bonusvarv: 5 000 → 10 000 (grönt), sedan 10 000 → 15 000 (guld). Målet är fortfarande STEP_GOAL; det här är bara extra.
+  const moveDone = healthConnected && steps >= stepGoal;
+  // Bonusvarv: målet → 10 000 (grönt), sedan 10 000 → 15 000 (guld). Målet är fortfarande stepGoal; det här är bara extra.
   const doubleDone = healthConnected && steps >= BONUS_STEP_GOAL;
   const tripleDone = healthConnected && steps >= TRIPLE_STEP_GOAL;
-  const lapFrom = doubleDone ? BONUS_STEP_GOAL : STEP_GOAL;
+  const lapFrom = doubleDone ? BONUS_STEP_GOAL : stepGoal;
   const lapTo = doubleDone ? TRIPLE_STEP_GOAL : BONUS_STEP_GOAL;
   const bonusFill = moveDone ? Math.min((steps - lapFrom) / (lapTo - lapFrom), 1) * 100 : 0;
   // Varvet under bonusvarvet, och bonusvarvet ovanpå
@@ -182,7 +183,7 @@ const HomeScreen = () => {
     };
     // steps behövs bara som event-egenskap; firandet styrs av doubleDone
   }, [doubleDone, isFocused]);
-  const stepsRem = Math.max(STEP_GOAL - steps, 0);
+  const stepsRem = Math.max(stepGoal - steps, 0);
   const walkMin = Math.max(Math.ceil(stepsRem / 100), 1);
 
   const journey = useMemo(() => getJourneyPosition(user?.createdAt), [user?.createdAt]);
@@ -324,7 +325,7 @@ const HomeScreen = () => {
                   onDidAnimate={() => setCelebrate10k(false)}
                 >
                   <GoalRing
-                    fill={(Math.min(steps / STEP_GOAL, 1)) * 100}
+                    fill={(Math.min(steps / stepGoal, 1)) * 100}
                     color={moveDone ? baseLapColor : colors.goals.moveRing}
                     gradient={baseLap}
                     trackColor={colors.goals.moveTrack}
@@ -339,7 +340,7 @@ const HomeScreen = () => {
                       {formatNumber(steps)}
                     </Text>
                     <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                      {moveDone ? `/ ${formatNumber(lapTo)}` : `of ${formatNumber(STEP_GOAL)} steps`}
+                      {moveDone ? `/ ${formatNumber(lapTo)}` : `of ${formatNumber(stepGoal)} steps`}
                     </Text>
                   </GoalRing>
                 </MotiView>
@@ -487,7 +488,7 @@ const HomeScreen = () => {
     } else if (slot === "Lunch") {
       body =
         `You have ${amount(left)} left. A regular lunch is ${kcalMode ? "500–800 kcal" : "5–8"}.` +
-        (healthConnected && !moveDone && steps < STEP_GOAL / 2 ? " A walk after lunch gets you halfway to 5,000." : "");
+        (healthConnected && !moveDone && steps < stepGoal / 2 ? ` A walk after lunch gets you halfway to ${formatNumber(stepGoal)}.` : "");
     } else if (leftPts >= 12) {
       body = `You have ${amount(left)} left. Enough for a full dinner and a snack.`;
     } else if (leftPts >= 7) {

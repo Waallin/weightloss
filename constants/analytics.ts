@@ -4,6 +4,7 @@ export const analyticsEvents = {
 
   onboardingViewed: "onboarding_viewed",
   onboardingSlideViewed: "onboarding_slide_viewed",
+  onboardingStepViewed: "onboarding_step_viewed",
   onboardingCompleted: "onboarding_completed",
   profileDetailsStepViewed: "profile_details_step_viewed",
   profileDetailsCompleted: "profile_details_completed",
@@ -18,7 +19,6 @@ export const analyticsEvents = {
 
   paywallViewed: "paywall_viewed",
   paywallCtaTapped: "paywall_cta_tapped",
-  paywallWheelSpun: "paywall_wheel_spun",
   paywallPurchaseSucceeded: "paywall_purchase_succeeded",
   paywallPurchaseCancelled: "paywall_purchase_cancelled",
   paywallPurchaseFailed: "paywall_purchase_failed",

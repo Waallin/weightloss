@@ -14,6 +14,8 @@ interface OptionCardProps {
   onPress: () => void;
   /** Position in the list, used to stagger the entrance */
   index?: number;
+  /** Smaller text and padding, for longer labels and multi-select lists */
+  compact?: boolean;
 }
 
 const OptionCard: React.FC<OptionCardProps> = ({
@@ -21,6 +23,7 @@ const OptionCard: React.FC<OptionCardProps> = ({
   active,
   onPress,
   index = 0,
+  compact = false,
 }) => {
   return (
     <MotiView
@@ -46,8 +49,9 @@ const OptionCard: React.FC<OptionCardProps> = ({
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            paddingVertical: spacing.lg,
-            paddingHorizontal: spacing.lg,
+            paddingVertical: compact ? spacing.md : spacing.lg,
+            paddingHorizontal: compact ? spacing.md : spacing.lg,
+            gap: spacing.sm,
             borderRadius: 18,
             backgroundColor: active ? colors.ui.primary : colors.ui.white,
             borderWidth: 1,
@@ -58,8 +62,9 @@ const OptionCard: React.FC<OptionCardProps> = ({
             style={{
               fontFamily: typography.bodySemiBold.fontFamily,
               fontWeight: "600",
-              fontSize: 22,
+              fontSize: compact ? 18 : 22,
               letterSpacing: -0.3,
+              flexShrink: 1,
               color: active ? colors.ui.white : colors.text.primary,
             }}
           >
