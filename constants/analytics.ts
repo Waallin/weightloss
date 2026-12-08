@@ -4,6 +4,7 @@ export const analyticsEvents = {
 
   onboardingViewed: "onboarding_viewed",
   onboardingSlideViewed: "onboarding_slide_viewed",
+  onboardingStepViewed: "onboarding_step_viewed",
   onboardingCompleted: "onboarding_completed",
   profileDetailsStepViewed: "profile_details_step_viewed",
   profileDetailsCompleted: "profile_details_completed",
@@ -18,7 +19,6 @@ export const analyticsEvents = {
 
   paywallViewed: "paywall_viewed",
   paywallCtaTapped: "paywall_cta_tapped",
-  paywallWheelSpun: "paywall_wheel_spun",
   paywallPurchaseSucceeded: "paywall_purchase_succeeded",
   paywallPurchaseCancelled: "paywall_purchase_cancelled",
   paywallPurchaseFailed: "paywall_purchase_failed",
@@ -28,9 +28,12 @@ export const analyticsEvents = {
   firstDayGuideViewed: "first_day_guide_viewed",
   firstDayGuideSlideViewed: "first_day_guide_slide_viewed",
   firstDayGuideCompleted: "first_day_guide_completed",
+  firstDayGuideSkipped: "first_day_guide_skipped",
   waterLogged: "water_logged",
   stepsGoalCompleted: "steps_goal_completed",
   steps10kReached: "steps_10k_reached",
+  stepsDoubleGoalReached: "steps_double_goal_reached",
+  stepsTripleGoalReached: "steps_triple_goal_reached",
   storeReviewRequested: "store_review_requested",
   pointsGoalCompleted: "points_goal_completed",
 

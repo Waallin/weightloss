@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { isUsRegion } from "../utils/region";
+import { isImperialRegion } from "../utils/region";
 
 export const HEIGHT_UNIT_KEY = "height_unit";
 export const WEIGHT_UNIT_KEY = "weight_unit";
@@ -17,9 +17,9 @@ interface UnitsState {
 }
 
 const useUnitsStore = create<UnitsState>((set) => ({
-  // US devices default to imperial, everyone else to metric (a saved choice overrides in hydrateUnits)
-  heightUnit: isUsRegion() ? "ft" : "cm",
-  weightUnit: isUsRegion() ? "lb" : "kg",
+  // USA och UK får fot och lbs som standard, alla andra metriskt (ett sparat val går före i hydrateUnits)
+  heightUnit: isImperialRegion() ? "ft" : "cm",
+  weightUnit: isImperialRegion() ? "lb" : "kg",
   hydrateUnits: async () => {
     const [storedHeightUnit, storedWeightUnit] = await Promise.all([
       AsyncStorage.getItem(HEIGHT_UNIT_KEY),

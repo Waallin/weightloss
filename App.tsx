@@ -181,14 +181,19 @@ function AppContent() {
     return () => unsubscribePremium.current?.();
   }, []);
 
+  // ATT-frågan ställs inte vid första starten: först i andra sessionen, när onboardingen är klar
+  // (se checkInUser). Meta och TikTok startas ändå direkt, utan IDFA tills användaren svarat.
+  const askForTrackingRef = useRef(false);
+  const trackingStartedRef = useRef(false);
   useEffect(() => {
-    if (showSplash) return;
+    if (showSplash || authState === "loading" || trackingStartedRef.current) return;
+    trackingStartedRef.current = true;
     const initTracking = async () => {
-      await initializeMetaTracking();
+      await initializeMetaTracking({ askForTracking: askForTrackingRef.current });
       await initializeTikTokTracking();
     };
     initTracking();
-  }, [showSplash]);
+  }, [showSplash, authState]);
 
   const handleSplashFinish = () => {
     setShowSplash(false);
@@ -306,16 +311,8 @@ function AppContent() {
  
 
   const handleConfig = async () => {
-    const [config, reminderPaywallPhrases] = await Promise.all([
-      getDocument("config", "app"),
-      getDocument("config", "paywall_reminder"),
-    ]);
-    if (config || reminderPaywallPhrases) {
-      setConfig({
-        ...(config ?? {}),
-        reminderPaywallPhrases,
-      });
-    }
+    const config = await getDocument("config", "app");
+    if (config) setConfig(config);
   };
 
   const identifyUser = async () => {
@@ -408,6 +405,10 @@ function AppContent() {
         premiumLoaded: usePremiumStore.getState().loaded,
       });
       setStartOnPaywall(gate !== "allow" && !guidePending);
+      // ATT: andra sessionen eller senare (dokumentet läses innan totalAppsOpen räknas upp), onboardingen
+      // klar och användaren släpps in i appen. Aldrig ovanpå onboardingen eller betalväggen.
+      askForTrackingRef.current =
+        !guidePending && gate === "allow" && Number(userData?.totalAppsOpen ?? 0) >= 1;
       setAuthState("loggedIn");
       return true;
     } else {

@@ -15,7 +15,7 @@ export const dailyNotifications = [
     hour: 16,
     minute: 0,
     title: "A little walk? 🚶",
-    body: "Every step counts. You're getting closer to your 5,000-step goal.",
+    body: "Every step counts. You're getting closer to your step goal.",
   },
   {
     hour: 20,

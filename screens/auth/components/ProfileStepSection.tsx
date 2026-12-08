@@ -8,12 +8,15 @@ import { ReduceMotion } from 'react-native-reanimated';
 import { textStyles, typography } from '../../../constants/texts';
 
 interface ProfileStepSectionProps {
-  title: string;
+  /** Text, eller text med inbäddade delar (t.ex. en siffra som räknas upp) */
+  title: React.ReactNode;
   description: string;
   /** Summary row under the content; omitted when summaryValue is not set */
   summaryIconName?: React.ComponentProps<typeof MaterialIcons>['name'];
   summaryLabel?: string;
   summaryValue?: string;
+  /** Centrera innehållet (hjulväljare); annars ligger det direkt under rubriken */
+  centerContent?: boolean;
   children: React.ReactNode;
 }
 
@@ -23,6 +26,7 @@ const ProfileStepSection: React.FC<ProfileStepSectionProps> = ({
   summaryIconName,
   summaryLabel,
   summaryValue,
+  centerContent = false,
   children,
 }) => {
   return (
@@ -75,7 +79,7 @@ const ProfileStepSection: React.FC<ProfileStepSectionProps> = ({
               transition={{ type: 'timing', duration: 440, delay: 230, reduceMotion: ReduceMotion.Never }}
               style={{
                 ...textStyles.onboardingBody,
-                lineHeight: 22,
+                flexShrink: 1,
               }}
             >
               {description}
@@ -92,7 +96,8 @@ const ProfileStepSection: React.FC<ProfileStepSectionProps> = ({
           width: '100%',
           gap: spacing.md,
           flex: 1,
-          justifyContent: 'center',
+          justifyContent: centerContent ? 'center' : 'flex-start',
+          paddingTop: centerContent ? 0 : spacing.xl,
         }}
       >
         {children}

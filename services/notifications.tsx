@@ -172,3 +172,36 @@ export function handlePaywallNudgeTap(data: any, config: any, isPremium: boolean
     console.log("Could not open offer code:", error)
   );
 }
+
+// --- Provperioden: påminnelse innan den tar slut ---------------------------------------------
+// Löftet på påminnelseskärmen i onboardingen ("We'll check in with you"): en avstämning två dagar
+// före provperiodens slut. Texten uppmanar att använda appen; slutdatumet står på skärmen.
+export const TRIAL_REMINDER_GROUP = "trial_reminder";
+
+export async function scheduleTrialEndingReminder(expiresAt: Date | string | null | undefined) {
+  try {
+    if (!expiresAt) return;
+    const end = new Date(expiresAt);
+    if (Number.isNaN(end.getTime())) return;
+    const { granted } = await Notifications.getPermissionsAsync();
+    if (!granted) return;
+    // Två dagar före slutet, men aldrig tidigare än en timme från nu (korta provperioder)
+    const twoDaysBefore = end.getTime() - 2 * 24 * 60 * 60 * 1000;
+    const date = new Date(Math.max(twoDaysBefore, Date.now() + 60 * 60 * 1000));
+    if (date.getTime() >= end.getTime()) return;
+    await cancelGroup(TRIAL_REMINDER_GROUP);
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "How's it going so far? 💚",
+        body: "Open Kudoo and snap today's meal. Every day you log brings you closer to your goal.",
+        data: { group: TRIAL_REMINDER_GROUP },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date,
+      },
+    });
+  } catch (error) {
+    console.log("Could not schedule trial reminder:", error);
+  }
+}

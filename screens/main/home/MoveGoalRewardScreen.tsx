@@ -20,8 +20,16 @@ import { getDays, updateTodayProgress } from "../../../services/firebase";
 import { trackMixpanelEvent } from "../../../services/mixpanel";
 import { maybeAskForStoreReview } from "../../../services/storeReview";
 import { analyticsEvents } from "../../../constants/analytics";
-import { DayDoc, buildWeek, formatNumber, moveWin } from "../../../utils/goals";
+import { DayDoc, buildWeek, formatNumber, moveWin, personalStepGoal } from "../../../utils/goals";
 import { getDateKey } from "../../../utils/dateUtils";
+
+/** Utseende per nivå: målet (lila), dubbla målet (grönt), trippla målet (guld) */
+const LEVELS = {
+  1: { eyebrow: "Move goal done", gradient: ["#7F70F0", colors.goals.move, colors.goals.dark], accent: colors.goals.move, dark: colors.goals.dark },
+  2: { eyebrow: "Double goal reached", gradient: ["#34D9A5", colors.goals.bonusSolid, "#05523E"], accent: colors.goals.bonusSolid, dark: "#05523E" },
+  3: { eyebrow: "Triple goal reached", gradient: ["#F0B53A", "#C98A12", "#5A3B00"], accent: "#C98A12", dark: colors.goals.goldText },
+} as const;
+const SOFT_TEXT = "rgba(255,255,255,0.78)";
 
 const MoveGoalRewardScreen = () => {
   const navigation = useNavigation();
@@ -36,6 +44,9 @@ const MoveGoalRewardScreen = () => {
   const [ringDone, setRingDone] = useState(false);
 
   const steps = route.params?.steps ?? todayProgress?.progress?.steps ?? 0;
+  const level = route.params?.level ?? 1;
+  const look = LEVELS[level];
+  const stepGoal = personalStepGoal(user);
 
   useEffect(() => {
     if ((route.params as any)?.preview) return; // TEMP_PREVIEW
@@ -43,6 +54,10 @@ const MoveGoalRewardScreen = () => {
     claimedRef.current = true;
     haptics.notificationAsync(haptics.NotificationFeedbackType.Success);
     setVisibleConfetti(true);
+    if (level === 2) trackMixpanelEvent(analyticsEvents.stepsDoubleGoalReached, { steps, step_goal: stepGoal });
+    if (level === 3) trackMixpanelEvent(analyticsEvents.stepsTripleGoalReached, { steps, step_goal: stepGoal });
+    // Målet är redan klarmarkerat om det här är dubbla eller trippla målet samma dag
+    if (todayProgress.completion?.steps) return;
     setTodayProgress({
       ...todayProgress,
       completion: {
@@ -53,7 +68,7 @@ const MoveGoalRewardScreen = () => {
     updateTodayProgress(user.email as string, {
       "completion.steps": true,
     });
-    trackMixpanelEvent(analyticsEvents.stepsGoalCompleted, { steps });
+    trackMixpanelEvent(analyticsEvents.stepsGoalCompleted, { steps, step_goal: stepGoal });
     void maybeAskForStoreReview("steps_goal", 3500);
   }, [todayProgress, user?.email]);
 
@@ -72,11 +87,13 @@ const MoveGoalRewardScreen = () => {
   );
 
   const week = useMemo(
-    () => buildWeek(user?.createdAt, days, todayDoc),
-    [user?.createdAt, days, todayDoc],
+    () => buildWeek(user?.createdAt, days, todayDoc, stepGoal),
+    [user?.createdAt, days, todayDoc, stepGoal],
   );
 
   const rewardLine = useMemo(() => {
+    if (level === 2) return `That is twice your goal of ${formatNumber(stepGoal)} steps. Your bonus lap is done.`;
+    if (level === 3) return `Three times your goal of ${formatNumber(stepGoal)} steps. That is a huge day.`;
     const total = todayProgress?.points?.total ?? 0;
     const used = todayProgress?.points?.used ?? 0;
     const left = total - used;
@@ -92,11 +109,11 @@ const MoveGoalRewardScreen = () => {
       const key = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 12)
         .toISOString()
         .split("T")[0];
-      if (moveWin(byKey[key])) streak++;
+      if (moveWin(byKey[key], stepGoal)) streak++;
       else break;
     }
     return `That is ${streak} day${streak === 1 ? "" : "s"} in a row on Move daily.`;
-  }, [todayProgress?.points, todayDiet?.length, days]);
+  }, [todayProgress?.points, todayDiet?.length, days, level, stepGoal]);
 
   const handleClose = () => {
     haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
@@ -105,7 +122,7 @@ const MoveGoalRewardScreen = () => {
 
   return (
     <LinearGradient
-      colors={["#7F70F0", colors.goals.move, colors.goals.dark]}
+      colors={look.gradient as unknown as [string, string, string]}
       locations={[0, 0.55, 1]}
       style={{
         flex: 1,
@@ -150,7 +167,13 @@ const MoveGoalRewardScreen = () => {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", damping: 16, delay: 700, reduceMotion: ReduceMotion.Never }}
         >
-          <Ionicons name="checkmark" size={96} color={colors.ui.white} />
+          {level === 1 ? (
+            <Ionicons name="checkmark" size={96} color={colors.ui.white} />
+          ) : (
+            <Text style={{ ...typography.displayNumeric, fontSize: 80, lineHeight: 92, color: colors.ui.white }}>
+              {level}×
+            </Text>
+          )}
         </MotiView>
       </View>
 
@@ -160,16 +183,16 @@ const MoveGoalRewardScreen = () => {
           fontSize: 15,
           letterSpacing: 0.8,
           textTransform: "uppercase",
-          color: "#CFC9FA",
+          color: SOFT_TEXT,
           marginTop: 18,
         }}
       >
-        Move goal done
+        {look.eyebrow}
       </Text>
       <Text style={{ ...typography.displayNumeric, fontSize: 52, lineHeight: 60, color: colors.ui.white, marginTop: 6 }}>
         {formatNumber(steps)}
       </Text>
-      <Text style={{ ...typography.body, fontSize: 17, color: "#DDD9FB" }}>steps today</Text>
+      <Text style={{ ...typography.body, fontSize: 17, color: SOFT_TEXT }}>steps today</Text>
 
       <View
         style={{
@@ -186,7 +209,7 @@ const MoveGoalRewardScreen = () => {
             const today = d.isToday && !done;
             return (
               <View key={d.n} style={{ flex: 1, alignItems: "center", gap: 6 }}>
-                <Text style={{ ...typography.small, color: "#CFC9FA" }}>{d.label}</Text>
+                <Text style={{ ...typography.small, color: SOFT_TEXT }}>{d.label}</Text>
                 <View
                   style={{
                     width: 30,
@@ -201,9 +224,9 @@ const MoveGoalRewardScreen = () => {
                   }}
                 >
                   {done ? (
-                    <Ionicons name="checkmark" size={16} color={colors.goals.move} />
+                    <Ionicons name="checkmark" size={16} color={look.accent} />
                   ) : (
-                    <Text style={{ ...typography.bodySemiBold, fontSize: 13, color: today ? colors.ui.white : "#CFC9FA" }}>
+                    <Text style={{ ...typography.bodySemiBold, fontSize: 13, color: today ? colors.ui.white : SOFT_TEXT }}>
                       {d.n}
                     </Text>
                   )}
@@ -230,7 +253,7 @@ const MoveGoalRewardScreen = () => {
           justifyContent: "center",
         }}
       >
-        <Text style={{ ...typography.button, fontSize: 18, color: colors.goals.dark }}>Keep it going</Text>
+        <Text style={{ ...typography.button, fontSize: 18, color: look.dark }}>{level === 3 ? "Done" : "Keep it going"}</Text>
       </TouchableOpacity>
     </LinearGradient>
   );

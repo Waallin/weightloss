@@ -39,20 +39,22 @@ import ConnectHealthSheet from "../../../components/ConnectHealthSheet";
 import useHealthConnected from "../../../hooks/useHealthConnected";
 import {
   BONUS_STEP_GOAL,
-  TRIPLE_STEP_GOAL,
   DayDoc,
-  STEP_GOAL,
+  personalStepGoal,
   buildWeek,
   formatNumber,
   getJourneyPosition,
   ptsWord,
   slotForNow,
+  stepLevel,
   stepsStatusFor,
 } from "../../../utils/goals";
 
 const CARD_RADIUS = 24;
-/** Datum (getDateKey) då 10 000-stegsfirandet och steps_10k_reached senast kördes – högst en gång per dag. */
+/** Datum (getDateKey) då steps_10k_reached senast skickades – högst en gång per dag. */
 const STEPS_10K_CELEBRATED_KEY = "steps_10k_celebrated_date";
+/** "datum:nivå" för den högsta stegbelöning (1 mål, 2 dubbla, 3 trippla) som visats i dag. */
+const STEP_LEVEL_CELEBRATED_KEY = "steps_level_celebrated";
 const cardShadow = {
   shadowColor: colors.goals.dark,
   shadowOffset: { width: 0, height: 8 },
@@ -67,13 +69,13 @@ const HomeScreen = () => {
   const { todayDiet } = useTodayDietStore();
   const todaySteps = useTodaySteps();
   const { user } = useUserStore();
+  const stepGoal = personalStepGoal(user);
   const { connected: healthConnected, markRequested } = useHealthConnected(todaySteps);
   const [connectVisible, setConnectVisible] = useState(false);
   const [days, setDays] = useState<DayDoc[]>([]);
   const [daysLoaded, setDaysLoaded] = useState(false);
-  const rewardShownRef = useRef(false);
+  const rewardBusyRef = useRef(false);
   const isFocused = useIsFocused();
-  const [celebrate10k, setCelebrate10k] = useState(false);
 
   useEffect(() => {
     trackMixpanelEvent(analyticsEvents.homeViewed);    
@@ -83,13 +85,29 @@ const HomeScreen = () => {
     if (todaySteps > 0) trackStepsFirstDetected(todaySteps);
   }, [todaySteps > 0]);
 
+  // Belöningsskärmen när man når sitt mål, dubbla målet och trippla målet: en gång per nivå och dag.
+  // Hoppar man över en nivå (öppnar appen med dubbla målet redan gånget) visas bara den högsta.
   useEffect(() => {
-    if (rewardShownRef.current) return;
-    if (todaySteps >= STEP_GOAL && todayProgress?.completion?.steps === false) {
-      rewardShownRef.current = true;
-      navigation.navigate("MoveGoalReward", { steps: todaySteps });
-    }
-  }, [todaySteps, todayProgress?.completion?.steps, navigation]);
+    if (!isFocused || !todayProgress || rewardBusyRef.current) return;
+    const level = stepLevel(todaySteps, stepGoal);
+    if (level === 0) return;
+    rewardBusyRef.current = true;
+    (async () => {
+      try {
+        const today = getDateKey();
+        const stored = await AsyncStorage.getItem(STEP_LEVEL_CELEBRATED_KEY).catch(() => null);
+        const [storedDate, storedLevel] = (stored ?? "").split(":");
+        const shownToday = storedDate === today ? Number(storedLevel) || 0 : 0;
+        // Målet kan redan vara klarmarkerat från en annan enhet
+        const shown = Math.max(shownToday, todayProgress.completion?.steps ? 1 : 0);
+        if (level <= shown) return;
+        await AsyncStorage.setItem(STEP_LEVEL_CELEBRATED_KEY, `${today}:${level}`).catch(() => {});
+        navigation.navigate("MoveGoalReward", { steps: todaySteps, level });
+      } finally {
+        rewardBusyRef.current = false;
+      }
+    })();
+  }, [isFocused, todaySteps, stepGoal, todayProgress?.completion?.steps, !!todayProgress, navigation]);
 
   const handleSyncToday = useCallback(async () => {
     if (!user?.email) return;
@@ -146,12 +164,12 @@ const HomeScreen = () => {
   const leftPts = kcalMode ? left / 100 : left;
   const mealsCount = todayDiet?.length ?? 0;
   const steps = todayProgress?.progress?.steps ?? todaySteps ?? 0;
-  const moveDone = healthConnected && steps >= STEP_GOAL;
-  // Bonusvarv: 5 000 → 10 000 (grönt), sedan 10 000 → 15 000 (guld). Målet är fortfarande STEP_GOAL; det här är bara extra.
-  const doubleDone = healthConnected && steps >= BONUS_STEP_GOAL;
-  const tripleDone = healthConnected && steps >= TRIPLE_STEP_GOAL;
-  const lapFrom = doubleDone ? BONUS_STEP_GOAL : STEP_GOAL;
-  const lapTo = doubleDone ? TRIPLE_STEP_GOAL : BONUS_STEP_GOAL;
+  const moveDone = healthConnected && steps >= stepGoal;
+  // Bonusvarv mot det egna målet: målet → dubbla (grönt), sedan dubbla → trippla (guld).
+  const doubleDone = healthConnected && steps >= stepGoal * 2;
+  const tripleDone = healthConnected && steps >= stepGoal * 3;
+  const lapFrom = doubleDone ? stepGoal * 2 : stepGoal;
+  const lapTo = doubleDone ? stepGoal * 3 : stepGoal * 2;
   const bonusFill = moveDone ? Math.min((steps - lapFrom) / (lapTo - lapFrom), 1) * 100 : 0;
   // Varvet under bonusvarvet, och bonusvarvet ovanpå
   const baseLap = tripleDone ? colors.goals.goldLap : doubleDone ? colors.goals.bonusLap : colors.goals.moveLap;
@@ -159,11 +177,10 @@ const HomeScreen = () => {
   const bonusLap = doubleDone ? colors.goals.goldLap : colors.goals.bonusLap;
   const ringGlow = !moveDone ? undefined : doubleDone ? colors.goals.goldSolid : colors.goals.bonusSolid;
 
-  // 10 000 steg: haptik, kort firande och Mixpanel-event, högst en gång per dag.
-  // Väntar tills Home är i fokus så att det inte krockar med 5k-belöningen (MoveGoalReward).
+  // steps_10k_reached till Mixpanel, högst en gång per dag (firandet sköts av belöningsskärmen)
+  const reached10k = healthConnected && steps >= BONUS_STEP_GOAL;
   useEffect(() => {
-    if (!doubleDone || !isFocused) return;
-    let cancelled = false;
+    if (!reached10k) return;
     (async () => {
       const today = getDateKey();
       try {
@@ -172,17 +189,11 @@ const HomeScreen = () => {
       } catch {
         return;
       }
-      if (cancelled) return;
       trackMixpanelEvent(analyticsEvents.steps10kReached, { steps });
-      haptics.notificationAsync(haptics.NotificationFeedbackType.Success);
-      setCelebrate10k(true);
     })();
-    return () => {
-      cancelled = true;
-    };
-    // steps behövs bara som event-egenskap; firandet styrs av doubleDone
-  }, [doubleDone, isFocused]);
-  const stepsRem = Math.max(STEP_GOAL - steps, 0);
+    // steps behövs bara som event-egenskap
+  }, [reached10k]);
+  const stepsRem = Math.max(stepGoal - steps, 0);
   const walkMin = Math.max(Math.ceil(stepsRem / 100), 1);
 
   const journey = useMemo(() => getJourneyPosition(user?.createdAt), [user?.createdAt]);
@@ -195,7 +206,7 @@ const HomeScreen = () => {
     stepsConnected: healthConnected,
     daysSinceSignup: (journey.weekNumber - 1) * 7 + journey.dayInWeek - 1,
   });
-  const week = useMemo(() => buildWeek(user?.createdAt, days), [user?.createdAt, days]);
+  const week = useMemo(() => buildWeek(user?.createdAt, days, null, stepGoal), [user?.createdAt, days, stepGoal]);
   const bothCount = week.filter((d) => d.hasData && d.both).length;
 
   const openScan = () => {
@@ -318,13 +329,9 @@ const HomeScreen = () => {
           <View style={{ flex: 1, alignItems: "center" }}>
             {healthConnected ? (
               <>
-                <MotiView
-                  animate={{ scale: celebrate10k ? [1, 1.08, 0.98, 1] : 1 }}
-                  transition={{ type: "timing", duration: 260, reduceMotion: ReduceMotion.Never }}
-                  onDidAnimate={() => setCelebrate10k(false)}
-                >
+                <View>
                   <GoalRing
-                    fill={(Math.min(steps / STEP_GOAL, 1)) * 100}
+                    fill={(Math.min(steps / stepGoal, 1)) * 100}
                     color={moveDone ? baseLapColor : colors.goals.moveRing}
                     gradient={baseLap}
                     trackColor={colors.goals.moveTrack}
@@ -339,10 +346,10 @@ const HomeScreen = () => {
                       {formatNumber(steps)}
                     </Text>
                     <Text style={{ ...typography.small, color: colors.goals.muted }}>
-                      {moveDone ? `/ ${formatNumber(lapTo)}` : `of ${formatNumber(STEP_GOAL)} steps`}
+                      {moveDone ? `/ ${formatNumber(lapTo)}` : `of ${formatNumber(stepGoal)} steps`}
                     </Text>
                   </GoalRing>
-                </MotiView>
+                </View>
                 <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.goals.moveRing }} />
                   <Text style={{ ...typography.cardTitle, fontSize: 15, color: colors.text.primary }}>Move daily</Text>
@@ -388,7 +395,7 @@ const HomeScreen = () => {
                     minimumFontScale={0.75}
                     style={{ ...typography.bodySemiBold, color: colors.goals.move, marginTop: 2, alignSelf: "stretch", textAlign: "center" }}
                   >
-                    {stepsStatusFor(steps)}
+                    {stepsStatusFor(steps, stepGoal)}
                   </Text>
                 )}
               </>
@@ -487,7 +494,7 @@ const HomeScreen = () => {
     } else if (slot === "Lunch") {
       body =
         `You have ${amount(left)} left. A regular lunch is ${kcalMode ? "500–800 kcal" : "5–8"}.` +
-        (healthConnected && !moveDone && steps < STEP_GOAL / 2 ? " A walk after lunch gets you halfway to 5,000." : "");
+        (healthConnected && !moveDone && steps < stepGoal / 2 ? ` A walk after lunch gets you halfway to ${formatNumber(stepGoal)}.` : "");
     } else if (leftPts >= 12) {
       body = `You have ${amount(left)} left. Enough for a full dinner and a snack.`;
     } else if (leftPts >= 7) {

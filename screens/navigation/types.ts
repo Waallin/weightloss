@@ -37,17 +37,21 @@ export type RootStackParamList = {
     | undefined;
   FirstDayGuide: { mealLogged?: boolean } | undefined;
   FirstDayDashboard: undefined;
-  AcquisitionSource: undefined;
+  OnboardingSteps: undefined;
+  Day1Preview: undefined;
+  TrialReminder: undefined;
   AddDietScreen: undefined;
   ManualFoodScreen: { fromFirstDayGuide?: boolean } | undefined;
   SettingsScreen: undefined;
   FriendsScreen: { action?: "invite" | "code"; source?: FriendShareSource } | undefined;
-  MoveGoalReward: { steps: number };
+  /** level: 1 målet, 2 dubbla målet, 3 trippla målet */
+  MoveGoalReward: { steps: number; level?: 1 | 2 | 3 };
   ProfileScreen: undefined;
   PreferencesScreen: undefined;
   FeedbackScreen: undefined;
   LogWeightScreen: undefined;
-  Auth: { autoStart?: boolean; mode?: "restore" } | undefined;
+  Auth: { mode?: "restore" } | undefined;
+  /** Bara äldre konton med profilePending (skapade före 1.4) */
   ProfileDetails: undefined;
   ArticleScreen: {
     article?: {
@@ -63,10 +67,7 @@ export type RootStackParamList = {
 export type AuthStackParamList = {
   Onboarding: undefined;
   Paywall: undefined;
-  AuthScreen: undefined;
-  ProfileDetails: undefined;
-  Auth: { autoStart?: boolean; mode?: "restore" } | undefined;
-  PermissionScreen: undefined;
+  Auth: { mode?: "restore" } | undefined;
   MainStack: undefined;
 };
 

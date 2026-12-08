@@ -8,12 +8,10 @@ const calculateBaseMaintenanceCalories = (
     age: number,
     gender: string
 ) => {
-    let bmr = 0;
-    if (gender === "Male") {
-        bmr = 88.362 + 13.397 * weight + 4.799 * height - 5.677 * age;
-    } else {
-        bmr = 447.593 + 9.247 * weight + 3.098 * height - 4.33 * age;
-    }
+    const male = 88.362 + 13.397 * weight + 4.799 * height - 5.677 * age;
+    const female = 447.593 + 9.247 * weight + 3.098 * height - 4.33 * age;
+    // "Prefer not to say" (gender "Other") får snittet av de två formlerna
+    const bmr = gender === "Male" ? male : gender === "Female" ? female : (male + female) / 2;
     return Math.round(bmr * 1.35);
 };
 

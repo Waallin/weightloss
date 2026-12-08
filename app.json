@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kudoo",
     "slug": "kudoo",
-    "version": "1.3.5",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -43,7 +43,7 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Kudoo needs access to your photos so you can attach a picture or screenshot.",
-        "NSCameraUsageDescription": "This app needs access to your camera to take a new profile picture.",
+        "NSCameraUsageDescription": "Kudoo uses your camera to photograph your meals and give you their points.",
         "NSMicrophoneUsageDescription": "This app needs access to your microphone to capture photos with sound.",
         "healthSharePermission": "This app needs access to your health data to share your activity.",
         "healthUpdatePermission": "This app needs access to your health data to update your activity.",

@@ -25,6 +25,7 @@ import {
   buildWeek,
   formatNumber,
   getJourneyPosition,
+  personalStepGoal,
 } from "../../../utils/goals";
 
 const CIRCLE_SIZE = 200;
@@ -50,8 +51,8 @@ const ProgressScreen = () => {
 
   const journey = useMemo(() => getJourneyPosition(user?.createdAt), [user?.createdAt]);
   const week = useMemo(
-    () => buildWeek(user?.createdAt, days, todayProgress),
-    [user?.createdAt, days, todayProgress],
+    () => buildWeek(user?.createdAt, days, todayProgress, personalStepGoal(user)),
+    [user?.createdAt, days, todayProgress, user?.stepGoal],
   );
   const pastDays = week.filter((d) => d.hasData);
   const eatCount = pastDays.filter((d) => d.eat).length;
