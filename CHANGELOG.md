@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.4.0] 2026-12-08
+
+### Added
+- **New onboarding (1.4):** questions and a personal plan before the paywall, then a first real meal scan against your own budget
+  - Flow: welcome, age (under 18 blocked), "Why do you want to lose weight?", sex, main goal, height, weight, goal weight (BMI under 18.5 blocked), realistic-goal check, target date, "What have you tried before?" + "What made you stop?" with a mirror screen ("Nothing yet" skips ahead), obstacles, current steps, where you heard about Kudoo, points explainer, confidence 1–5 and hold-to-commit, plan-building checklist (the account is created meanwhile) and "Your plan is ready" with points/day, steps/day and the estimated goal date
+  - Goal view: an animated journey to the goal (drawn line, milestones, goal sign, count-up numbers) and how it works. Pace is about 1 kg (2 lb) a week. "Estimate. Results vary."
+  - After the plan: "Try it on your first meal" (scan, sample photo or **Skip**), the meal against today's budget, "Here's your day 1", Apple Health in context and the reminder screen, then the RevenueCat paywall
+  - Reminder screen ("We'll check in with you"): animated bell and a timeline that fills with haptics; Today (Free), a check-in two days before the trial ends, the day the trial ends. Without a trial in the offering it offers daily nudges instead. This is the only place the notification prompt is shown
+  - Check-in notification two days before the trial ends: "How's it going so far? 💚 / Open Kudoo and snap today's meal. Every day you log brings you closer to your goal." Scheduled when a trial starts, only if notifications are allowed
+  - RevenueCat custom variables (`plan_headline` and others) are sent to the paywall; the dashboard is unchanged
+  - One layout system for every onboarding screen (`onboardingUI`): same padding, 56 pt button, text link, footer, card and hero
+- **Personal step goal:** the step answer in onboarding sets `stepGoal` (4,000 / 6,000 / 8,000 / 10,000, default 6,000). The home ring, status text ("Almost there", "Over halfway"), week checks and Progress all use it. The friends streak stays at 5,000
+- **Double and triple goal rewards:** the reward screen now also opens at 2× (green, "Double goal reached", "2×") and 3× (gold, "Triple goal reached", "3×") your goal, once per level per day. Bonus laps on the ring are relative to your goal
+- Mixpanel: `onboarding_step_viewed` (`step`, `step_index`) on every onboarding screen, `first_day_guide_skipped`, `steps_double_goal_reached`, `steps_triple_goal_reached`. `steps_goal_completed` gets `step_goal`
+
+### Changed
+- ATT is asked from the second session after onboarding, not at the splash screen
+- The sample photo no longer asks for camera access. Camera permission text: "Kudoo uses your camera to photograph your meals and give you their points."
+- The 10,000-step ring pulse is removed (the double-goal reward replaces it); `steps_10k_reached` is still sent once a day
+- Weight wheel shows kg labels after switching from lb
+
+### Removed
+- Old onboarding slides 2–4, social proof on "Setting things up", the review prompt before the paywall, the post-paywall profile step for new accounts, the old paywalls (Default, Reminder, spin wheel) and unused paywall copy
+- `TRIPLE_STEP_GOAL` (bonus laps now follow the personal goal)
+
 ## [1.3.5] 2026-12-04
 
 ### Added
