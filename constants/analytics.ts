@@ -28,6 +28,7 @@ export const analyticsEvents = {
   firstDayGuideViewed: "first_day_guide_viewed",
   firstDayGuideSlideViewed: "first_day_guide_slide_viewed",
   firstDayGuideCompleted: "first_day_guide_completed",
+  firstDayGuideSkipped: "first_day_guide_skipped",
   waterLogged: "water_logged",
   stepsGoalCompleted: "steps_goal_completed",
   steps10kReached: "steps_10k_reached",

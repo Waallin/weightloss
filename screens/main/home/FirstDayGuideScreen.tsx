@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
@@ -65,7 +65,13 @@ const FirstDayGuideScreen = () => {
     navigation.navigate("ScanFoodScreen", { fromFirstDayGuide: true });
   };
 
-  // Ingen "Skip": den som inte har mat framme väljer ett exempelfoto
+  // Hoppa över måltiden: direkt till Apple Health-steget, sedan TrialReminder och betalväggen
+  const handleSkip = () => {
+    haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
+    trackMixpanelEvent(analyticsEvents.firstDayGuideSkipped);
+    navigation.navigate("OnboardingSteps");
+  };
+
   const handleSample = () => {
     haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
     navigation.navigate("ScanFoodScreen", { fromFirstDayGuide: true, autoSample: true });
@@ -78,6 +84,17 @@ const FirstDayGuideScreen = () => {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ui.background }} edges={["top", "bottom"]}>
       <View style={{ flex: 1, paddingHorizontal: ONBOARDING_PADDING }}>
+        <View style={{ alignItems: "flex-end" }}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleSkip}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={{ height: 44, justifyContent: "center", paddingHorizontal: spacing.xs }}
+          >
+            <Text style={{ ...textStyles.onboardingBody, color: colors.goals.muted }}>Skip</Text>
+          </TouchableOpacity>
+        </View>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <OnboardingHero source={require("../../../assets/mascot/camera.png")} />
           <Text style={{ ...textStyles.onboardingTitle, textAlign: "center", marginTop: spacing.lg }}>
