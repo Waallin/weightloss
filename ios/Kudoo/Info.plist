@@ -78,7 +78,7 @@
       <true/>
     </dict>
     <key>NSCameraUsageDescription</key>
-    <string>This app needs access to your camera to take a new profile picture.</string>
+    <string>Kudoo uses your camera to photograph your meals and give you their points.</string>
     <key>NSHealthShareUsageDescription</key>
     <string>Allow $(PRODUCT_NAME) to access your health data.</string>
     <key>NSHealthUpdateUsageDescription</key>

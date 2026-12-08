@@ -255,10 +255,11 @@ const ScanFoodScreen = () => {
   const askedCameraRef = useRef(false);
   useEffect(() => {
     if (permission?.status !== "undetermined") return;
-    if (askedCameraRef.current || samplePickerOpen || mockCameraFeed || method === "describe") return;
+    // Exempelfotot (eller ett redan valt foto) behöver ingen kamera: fråga först när kameran faktiskt visas
+    if (askedCameraRef.current || samplePickerOpen || image || scanning || result || mockCameraFeed || method === "describe") return;
     askedCameraRef.current = true;
     void handleRequestCamera();
-  }, [permission?.status, samplePickerOpen, method]);
+  }, [permission?.status, samplePickerOpen, image, scanning, result, method]);
 
   useEffect(() => {
     if (!scanning) {
