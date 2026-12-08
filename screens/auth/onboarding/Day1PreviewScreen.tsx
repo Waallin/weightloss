@@ -13,9 +13,9 @@ import { textStyles, typography } from "../../../constants/texts";
 import GoalRing from "../../../components/GoalRing";
 import { calculatePoints } from "../../../services/dietPoints";
 import { trackOnboardingStep } from "../../../services/onboardingTracking";
+import { useTodaySteps } from "../../../services/healthkit";
 import useUserStore from "../../../stores/useUserStore";
 import useTodayDietStore from "../../../stores/useTodayDietStore";
-import useTodayProgressStore from "../../../stores/useTodayProgressStore";
 import { formatNumber, personalStepGoal, ptsWord } from "../../../utils/goals";
 import { ONBOARDING_PADDING, OnboardingButton, OnboardingFooter, onboardingCard } from "./onboardingUI";
 import type { RootStackParamList } from "../../navigation/types";
@@ -30,25 +30,26 @@ const Day1PreviewScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const { user } = useUserStore();
   const { todayDiet } = useTodayDietStore();
-  const { todayProgress } = useTodayProgressStore();
+  const todaySteps = Math.max(0, Math.round(useTodaySteps()));
 
   const meal = Array.isArray(todayDiet) && todayDiet.length > 0 ? todayDiet[todayDiet.length - 1] : null;
   const mealPoints = Number(meal?.points ?? 0);
   const stepGoal = personalStepGoal(user);
-  const budget =
-    Number(todayProgress?.points?.total) ||
-    calculatePoints(
-      user?.currentWeight ?? user?.startWeight ?? 0,
-      user?.height ?? 0,
-      currentYear - (user?.birthYear ?? currentYear),
-      user?.gender ?? "Male",
-      0,
-    ).total;
+  // Samma budget som startskärmen: dagens steg ger extrapoäng
+  const points = calculatePoints(
+    user?.currentWeight ?? user?.startWeight ?? 0,
+    user?.height ?? 0,
+    currentYear - (user?.birthYear ?? currentYear),
+    user?.gender ?? "Male",
+    todaySteps,
+  );
+  const budget = points.total;
+  const stepBonus = points.stepBonus;
   const left = Math.max(0, budget - mealPoints);
 
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: false });
-    trackOnboardingStep("day1_preview", { budget, meal_points: mealPoints, step_goal: stepGoal });
+    trackOnboardingStep("day1_preview", { budget, meal_points: mealPoints, step_goal: stepGoal, steps: todaySteps });
   }, []);
 
   const goOn = () => {
@@ -91,8 +92,15 @@ const Day1PreviewScreen = () => {
                 </View>
               </View>
               <View style={{ flex: 1, alignItems: "center" }}>
-                <GoalRing fill={0} color={colors.goals.moveRing} trackColor={colors.goals.moveTrack} width={12}>
-                  <Text style={{ ...typography.displayNumeric, fontSize: 26, lineHeight: 32, color: colors.text.primary }}>0</Text>
+                <GoalRing
+                  fill={Math.min(todaySteps / Math.max(stepGoal, 1), 1) * 100}
+                  color={colors.goals.moveRing}
+                  trackColor={colors.goals.moveTrack}
+                  width={12}
+                >
+                  <Text style={{ ...typography.displayNumeric, fontSize: 26, lineHeight: 32, color: colors.text.primary }}>
+                    {formatNumber(todaySteps)}
+                  </Text>
                   <Text style={{ ...typography.small, color: colors.goals.muted }}>of {formatNumber(stepGoal)} steps</Text>
                 </GoalRing>
                 <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -131,6 +139,39 @@ const Day1PreviewScreen = () => {
               <Text style={{ ...typography.cardTitle, color: colors.goals.eatSoftText }}>
                 {mealPoints} {ptsWord(mealPoints)}
               </Text>
+            </MotiView>
+          ) : null}
+
+          {todaySteps > 0 ? (
+            <MotiView
+              from={{ opacity: 0, translateY: 14 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ type: "timing", duration: 450, delay: 380, reduceMotion: ReduceMotion.Never }}
+              style={{ ...onboardingCard, flexDirection: "row", alignItems: "center", gap: 14 }}
+            >
+              <View
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 16,
+                  backgroundColor: colors.goals.moveSoft,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="footsteps" size={22} color={colors.goals.moveRing} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>Your steps today</Text>
+                <Text numberOfLines={1} style={{ ...typography.cardTitle, color: colors.text.primary, marginTop: 2 }}>
+                  {formatNumber(todaySteps)} steps
+                </Text>
+              </View>
+              {stepBonus > 0 ? (
+                <Text style={{ ...typography.cardTitle, color: colors.goals.move }}>
+                  +{stepBonus} {ptsWord(stepBonus)}
+                </Text>
+              ) : null}
             </MotiView>
           ) : null}
         </View>
