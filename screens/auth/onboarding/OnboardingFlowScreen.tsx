@@ -20,6 +20,7 @@ import OptionCard from "../components/OptionCard";
 import ScanDemo from "../components/ScanDemo";
 import UnderageBlockedScreen, { UNDERAGE_BLOCKED_KEY } from "../UnderageBlockedScreen";
 import GoalGraph from "./GoalGraph";
+import GoalJourney, { CountUp, JOURNEY_DONE_AT, type JourneyMilestone } from "./GoalJourney";
 import PlanChecklist from "./PlanChecklist";
 import HoldToCommit from "./HoldToCommit";
 import PointsDemo from "./PointsDemo";
@@ -53,6 +54,7 @@ import {
   isHealthyGoal,
   minHealthyWeightKg,
   projectedWeightAt,
+  STEADY_KG_PER_WEEK,
   stepGoalForBand,
   targetEventDate,
   upcomingMonths,
@@ -503,30 +505,111 @@ const OnboardingFlowScreen: React.FC = () => {
     </ProfileStepSection>
   );
 
-  const renderGoalConfirm = () => (
-    <ProfileStepSection
-      centerContent
-      title={lossKg > 0 ? `${fmtLoss(lossKg)} is a realistic goal` : "Staying steady is a great goal"}
-      description={
-        lossKg > 0
-          ? `A steady pace of ${paceText} is what lasts. No crash diets.`
-          : "Kudoo helps you keep it steady with better food choices and more steps."
+  const renderGoalConfirm = () => {
+    if (lossKg <= 0) {
+      return (
+        <ProfileStepSection
+          centerContent
+          title="Staying steady is a great goal"
+          description="Kudoo helps you keep it steady with better food choices and more steps."
+        >
+          {null}
+        </ProfileStepSection>
+      );
+    }
+    // Siffran i rubriken räknas upp; samma avrundning som fmtLoss
+    const lossShown = isLb ? kgToLb(lossKg) : Math.round(lossKg * 10) / 10;
+    const lossDecimals = !isLb && lossShown % 1 !== 0 ? 1 : 0;
+    const unit = isLb ? "lb" : "kg";
+    // Två delmål på vägen (en tredjedel och två tredjedelar), bara när målet är så stort att de betyder något
+    const milestones: JourneyMilestone[] = [];
+    if (lossKg >= 3) {
+      for (const f of [1 / 3, 2 / 3]) {
+        const amount = Math.round(lossShown * f);
+        const amountKg = isLb ? lbToKg(amount) : amount;
+        if (amount <= 0 || milestones.some((m) => m.title === `−${amount} ${unit}`)) continue;
+        milestones.push({
+          fraction: amount / lossShown,
+          title: `−${amount} ${unit}`,
+          caption: `Week ${Math.max(1, Math.ceil(amountKg / STEADY_KG_PER_WEEK))}`,
+        });
       }
-    >
-      {lossKg > 0 ? (
-        <View style={onboardingCard}>
-          <GoalGraph
-            width={GRAPH_WIDTH}
-            height={140}
-            startLabel={fmtWeight(startWeight)}
-            goalLabel={fmtWeight(goalWeight)}
-            startCaption="Today"
-            goalCaption="Your goal"
-          />
-        </View>
-      ) : null}
-    </ProfileStepSection>
-  );
+    }
+    const howRows: { icon: React.ComponentProps<typeof Ionicons>["name"]; title: string; body: string; tint: string; bg: string }[] = [
+      { icon: "camera", title: "Snap your meals", body: "Kudoo counts the points for you.", tint: colors.goals.eat, bg: colors.goals.eatSoft },
+      {
+        icon: "leaf",
+        title: `Stay within ${dailyPoints} points a day`,
+        body: "No foods are off limits.",
+        tint: colors.goals.eat,
+        bg: colors.goals.eatSoft,
+      },
+      { icon: "walk", title: "Walk a little more", body: "Steps earn you extra points.", tint: colors.goals.move, bg: colors.goals.moveSoft },
+    ];
+    return (
+      <ProfileStepSection
+        title={
+          <>
+            <CountUp to={lossShown} decimals={lossDecimals} suffix={` ${unit}`} delay={350} /> is a realistic goal
+          </>
+        }
+        description={`A steady pace of ${paceText} is what lasts. No crash diets.`}
+      >
+        <ScrollView
+          style={{ marginHorizontal: -ONBOARDING_PADDING }}
+          contentContainerStyle={{ paddingHorizontal: ONBOARDING_PADDING, paddingBottom: spacing.md, gap: spacing.md }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={{ ...onboardingCard, paddingTop: spacing.lg }}>
+            <GoalJourney
+              width={GRAPH_WIDTH}
+              startLabel={fmtWeight(startWeight)}
+              goalLabel={fmtWeight(goalWeight)}
+              goalCaption={goalDate ? `around ${formatShortDate(goalDate)}` : "Your goal"}
+              milestones={milestones}
+            />
+          </View>
+          <View style={{ gap: spacing.sm }}>
+            {howRows.map((r, i) => (
+              <MotiView
+                key={r.title}
+                from={{ opacity: 0, translateY: 14 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                transition={{ type: "timing", duration: 380, delay: JOURNEY_DONE_AT + 250 + i * 140, reduceMotion: ReduceMotion.System }}
+                style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
+              >
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    backgroundColor: r.bg,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name={r.icon} size={20} color={r.tint} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...typography.bodySemiBold, color: colors.text.primary }}>{r.title}</Text>
+                  <Text style={{ ...typography.caption, color: colors.goals.muted }}>{r.body}</Text>
+                </View>
+              </MotiView>
+            ))}
+          </View>
+          <MotiView
+            from={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ type: "timing", duration: 400, delay: JOURNEY_DONE_AT + 700, reduceMotion: ReduceMotion.System }}
+          >
+            <Text style={{ ...typography.caption, color: colors.goals.muted, textAlign: "center" }}>
+              An estimate at a steady pace. Results vary.
+            </Text>
+          </MotiView>
+        </ScrollView>
+      </ProfileStepSection>
+    );
+  };
 
   const renderTargetDate = () => {
     const needsMonth = targetEvent === "holiday" || targetEvent === "event";

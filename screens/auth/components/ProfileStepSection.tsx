@@ -8,7 +8,8 @@ import { ReduceMotion } from 'react-native-reanimated';
 import { textStyles, typography } from '../../../constants/texts';
 
 interface ProfileStepSectionProps {
-  title: string;
+  /** Text, eller text med inbäddade delar (t.ex. en siffra som räknas upp) */
+  title: React.ReactNode;
   description: string;
   /** Summary row under the content; omitted when summaryValue is not set */
   summaryIconName?: React.ComponentProps<typeof MaterialIcons>['name'];
