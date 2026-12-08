@@ -31,6 +31,8 @@ export const analyticsEvents = {
   waterLogged: "water_logged",
   stepsGoalCompleted: "steps_goal_completed",
   steps10kReached: "steps_10k_reached",
+  stepsDoubleGoalReached: "steps_double_goal_reached",
+  stepsTripleGoalReached: "steps_triple_goal_reached",
   storeReviewRequested: "store_review_requested",
   pointsGoalCompleted: "points_goal_completed",
 

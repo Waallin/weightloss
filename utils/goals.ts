@@ -3,13 +3,12 @@ import { STREAK_STEP_GOAL } from "./streak";
 
 /** Samma mål som vänernas steg-streak (utils/streak.ts). */
 export const STEP_GOAL = STREAK_STEP_GOAL;
-/** Bonusvarv på stegringen. Bara en bonus: dagens mål (wins, streak, completion.steps) är fortfarande STEP_GOAL. */
+/** Högsta personliga mål, och gränsen där siffran i ringen behöver mindre text. */
 export const BONUS_STEP_GOAL = 10000;
-/** Tredje varvet 10 000 → 15 000 steg (guld). */
-export const TRIPLE_STEP_GOAL = 15000;
 /**
  * Användarens personliga stegmål från onboardingen (1.4), för ringen på hemskärmen.
- * Konton utan svar har STEP_GOAL. Vänstreaken och historiken räknar alltid STEP_GOAL.
+ * Konton utan svar har STEP_GOAL. Ringen, statusraden, veckobockarna och belöningarna räknar
+ * mot det här målet; vänstreaken räknar alltid STEP_GOAL så att vänner jämförs lika.
  */
 export const personalStepGoal = (user?: { stepGoal?: unknown } | null): number => {
   const goal = Number(user?.stepGoal);
@@ -30,8 +29,18 @@ export const eatWin = (day?: DayDoc | null) => {
   return used > 0 && used <= total;
 };
 
-export const moveWin = (day?: DayDoc | null) =>
-  (day?.progress?.steps ?? 0) >= STEP_GOAL;
+/** Klarade dagen sitt stegmål? Utan mål räknas STEP_GOAL (som vänstreaken). */
+export const moveWin = (day?: DayDoc | null, goal: number = STEP_GOAL) =>
+  (day?.progress?.steps ?? 0) >= goal;
+
+/** 0 = inte nått målet, 1 = målet, 2 = dubbla målet, 3 = trippla målet. */
+export type StepLevel = 0 | 1 | 2 | 3;
+export const stepLevel = (steps: number, goal: number): StepLevel => {
+  if (!(goal > 0) || steps < goal) return 0;
+  if (steps >= goal * 3) return 3;
+  if (steps >= goal * 2) return 2;
+  return 1;
+};
 
 export const formatNumber = (n: number) =>
   Math.round(n).toLocaleString("en-US");
@@ -48,13 +57,15 @@ export const slotForNow = (date = new Date()): MealSlot => {
   return "Snack";
 };
 
-export const stepsStatusFor = (steps: number) => {
-  if (steps >= TRIPLE_STEP_GOAL) return "Triple goal";
-  if (steps >= BONUS_STEP_GOAL) return "Double goal";
-  if (steps >= STEP_GOAL) return "Goal reached · bonus lap on";
-  const rem = STEP_GOAL - steps;
+/** Raden under stegringen, räknad mot användarens eget mål. */
+export const stepsStatusFor = (steps: number, goal: number = STEP_GOAL) => {
+  const level = stepLevel(steps, goal);
+  if (level === 3) return "Triple goal";
+  if (level === 2) return "Double goal";
+  if (level === 1) return "Goal reached · bonus lap on";
+  const rem = goal - steps;
   if (rem <= 1000) return "Almost there";
-  if (steps >= STEP_GOAL / 2) return "Over halfway";
+  if (steps >= goal / 2) return "Over halfway";
   if (steps > 0) return "Good start";
   return "Not started yet";
 };
@@ -104,6 +115,7 @@ export const buildWeek = (
   createdAt: unknown,
   days: DayDoc[],
   today?: DayDoc | null,
+  stepGoal: number = STEP_GOAL,
 ): WeekDay[] => {
   const { dayInWeek, blockStart } = getJourneyPosition(createdAt);
   const todayKey = getDateKey();
@@ -121,7 +133,7 @@ export const buildWeek = (
     const dateKey = isToday ? todayKey : dateKeyForLocalDay(date);
     const doc = byKey[dateKey];
     const eat = eatWin(doc);
-    const move = moveWin(doc);
+    const move = moveWin(doc, stepGoal);
     return {
       n,
       label: n === 7 ? "Check" : WEEKDAYS[date.getDay()],

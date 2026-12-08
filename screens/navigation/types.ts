@@ -44,7 +44,8 @@ export type RootStackParamList = {
   ManualFoodScreen: { fromFirstDayGuide?: boolean } | undefined;
   SettingsScreen: undefined;
   FriendsScreen: { action?: "invite" | "code"; source?: FriendShareSource } | undefined;
-  MoveGoalReward: { steps: number };
+  /** level: 1 målet, 2 dubbla målet, 3 trippla målet */
+  MoveGoalReward: { steps: number; level?: 1 | 2 | 3 };
   ProfileScreen: undefined;
   PreferencesScreen: undefined;
   FeedbackScreen: undefined;
