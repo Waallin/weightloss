@@ -23,7 +23,7 @@ import GoalGraph from "./GoalGraph";
 import GoalJourney, { CountUp, JOURNEY_DONE_AT, type JourneyMilestone } from "./GoalJourney";
 import PlanChecklist from "./PlanChecklist";
 import HoldToCommit from "./HoldToCommit";
-import PointsDemo from "./PointsDemo";
+import PointsDemo, { PointsRules } from "./PointsDemo";
 import { ONBOARDING_HERO_SIZE, ONBOARDING_PADDING, OnboardingButton, OnboardingFooter, onboardingCard } from "./onboardingUI";
 import useUnitsStore from "../../../stores/useUnitsStore";
 import { setMixpanelPeopleProperties, trackMixpanelEvent } from "../../../services/mixpanel";
@@ -31,6 +31,7 @@ import { goalFromWeights } from "../../../services/tracking";
 import { calculatePoints } from "../../../services/dietPoints";
 import { createAnonymousAccount } from "../../../services/createAccount";
 import { trackOnboardingStep, type OnboardingStep } from "../../../services/onboardingTracking";
+import { askForStoreReviewInOnboarding } from "../../../services/storeReview";
 import { formatNumber } from "../../../utils/goals";
 import {
   cmToFeetInches,
@@ -188,6 +189,14 @@ const OnboardingFlowScreen: React.FC = () => {
     if (blocked) return;
     trackOnboardingStep(step);
     if (step === "plan_ready") trackMixpanelEvent(analyticsEvents.planReadyViewed, { version: "1.4" });
+  }, [step, blocked]);
+
+  // App Store-recension när planen är klar, en gång per onboarding (som förut på betalväggen)
+  const reviewAskedRef = useRef(false);
+  useEffect(() => {
+    if (step !== "plan_ready" || blocked || reviewAskedRef.current) return;
+    reviewAskedRef.current = true;
+    void askForStoreReviewInOnboarding();
   }, [step, blocked]);
 
   const goTo = (next: Step) => {
@@ -765,24 +774,7 @@ const OnboardingFlowScreen: React.FC = () => {
     <ProfileStepSection title="Here’s how points work" description="No calories to count. Just one number a day.">
       <View style={{ width: "100%", gap: spacing.lg }}>
         <PointsDemo budget={dailyPoints} mealPoints={demoMealPoints} steps={DEMO_STEPS} stepPoints={demoStepPoints} />
-        <View style={{ gap: spacing.md }}>
-          {[
-            { icon: "camera-outline" as const, text: "Every food has points." },
-            { icon: "pie-chart-outline" as const, text: "You get a daily budget." },
-            { icon: "footsteps-outline" as const, text: "Your steps add points." },
-          ].map((r, i) => (
-            <MotiView
-              key={r.text}
-              from={{ opacity: 0, translateY: 8 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              transition={{ type: "timing", duration: 350, delay: 150 + i * 120, reduceMotion: ReduceMotion.Never }}
-              style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
-            >
-              <Ionicons name={r.icon} size={22} color={colors.ui.primary} />
-              <Text style={{ ...typography.cardTitle, fontSize: 17, color: colors.text.primary }}>{r.text}</Text>
-            </MotiView>
-          ))}
-        </View>
+        <PointsRules />
       </View>
     </ProfileStepSection>
   );

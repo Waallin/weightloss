@@ -13,7 +13,7 @@ const MIN_DAYS_BETWEEN_ASKS = 60;
 const MAX_ASKS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type StoreReviewTrigger = "meal_logged" | "steps_goal";
+export type StoreReviewTrigger = "meal_logged" | "steps_goal" | "onboarding";
 
 /**
  * Ber om App Store-recension efter ett positivt ögonblick. Säker att anropa
@@ -53,5 +53,23 @@ export const maybeAskForStoreReview = async (trigger: StoreReviewTrigger, delayM
     void trackMixpanelEvent(analyticsEvents.storeReviewRequested, { trigger, ask_count: askCount + 1 });
   } catch (error) {
     console.log("Error in maybeAskForStoreReview:", error);
+  }
+};
+
+/**
+ * Onboardingen: Apples recensionsruta på "Your plan is ready", som den gamla betalväggens fråga efter
+ * snurrhjulet. Räknas inte mot appens egna frågor ovan (andra måltiden, stegmålet), precis som förut.
+ */
+export const askForStoreReviewInOnboarding = async (delayMs = 2500) => {
+  try {
+    if (!(await StoreReview.isAvailableAsync())) return;
+    setTimeout(() => {
+      void StoreReview.requestReview().catch((error) =>
+        console.log("Error requesting store review:", error),
+      );
+    }, delayMs);
+    void trackMixpanelEvent(analyticsEvents.storeReviewRequested, { trigger: "onboarding" });
+  } catch (error) {
+    console.log("Error in askForStoreReviewInOnboarding:", error);
   }
 };

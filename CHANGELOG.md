@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Reminder screen ("We'll check in with you"): animated bell and a timeline that fills with haptics; Today (Free), a check-in two days before the trial ends, the day the trial ends. Without a trial in the offering it offers daily nudges instead. This is the only place the notification prompt is shown
   - Check-in notification two days before the trial ends: "How's it going so far? 💚 / Open Kudoo and snap today's meal. Every day you log brings you closer to your goal." Scheduled when a trial starts, only if notifications are allowed
   - RevenueCat custom variables (`plan_headline` and others) are sent to the paywall; the dashboard is unchanged
+  - App Store review prompt on "Your plan is ready" (Apple's own sheet, 2.5 s after the screen opens), like the old paywall's prompt after the spin. It doesn't count towards the in-app prompts (second meal, step goal). Mixpanel: `store_review_requested` with `trigger: "onboarding"`
   - One layout system for every onboarding screen (`onboardingUI`): same padding, 56 pt button, text link, footer, card and hero
 - **Personal step goal:** the step answer in onboarding sets `stepGoal` (4,000 / 6,000 / 8,000 / 10,000, default 6,000). The home ring, status text ("Almost there", "Over halfway"), week checks and Progress all use it. The friends streak stays at 5,000
 - **Double and triple goal rewards:** the reward screen now also opens at 2× (green, "Double goal reached", "2×") and 3× (gold, "Triple goal reached", "3×") your goal, once per level per day. Bonus laps on the ring are relative to your goal
@@ -28,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Weight wheel shows kg labels after switching from lb
 
 ### Removed
-- Old onboarding slides 2–4, social proof on "Setting things up", the review prompt before the paywall, the post-paywall profile step for new accounts, the old paywalls (Default, Reminder, spin wheel) and unused paywall copy
+- Old onboarding slides 2–4, social proof on "Setting things up", the post-paywall profile step for new accounts, the old paywalls (Default, Reminder, spin wheel) and unused paywall copy
 - `TRIPLE_STEP_GOAL` (bonus laps now follow the personal goal)
 
 ## [1.3.5] 2026-12-04
