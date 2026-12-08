@@ -1,7 +1,7 @@
 // Rena beräkningar för onboardingens plan (1.4). Inga RN-beroenden, så att de kan testas med node --test.
 
 /** Lugnt tempo som grafen och måldatumet bygger på. Det är en uppskattning, inget löfte. */
-export const STEADY_KG_PER_WEEK = 0.5;
+export const STEADY_KG_PER_WEEK = 1;
 /** Målvikt som ger lägre BMI än så här stoppas ("Let's pick a healthier goal"). */
 export const MIN_HEALTHY_BMI = 18.5;
 

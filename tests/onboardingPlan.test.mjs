@@ -22,22 +22,22 @@ test("målvikt under BMI 18,5 stoppas", () => {
   assert.equal(isHealthyGoal(56, 175), false);
 });
 
-test("måldatum i lugnt tempo, 0,5 kg i veckan", () => {
-  assert.equal(weeksToGoal(90, 80), 20);
+test("måldatum i jämnt tempo, 1 kg i veckan", () => {
+  assert.equal(weeksToGoal(90, 80), 10);
   assert.equal(weeksToGoal(90, 89.8), 1);
   assert.equal(weeksToGoal(80, 80), 0);
   assert.equal(weeksToGoal(80, 85), 0);
   const today = new Date(2026, 11, 8);
   const date = estimateGoalDate(90, 80, today);
   assert.equal(date.getFullYear(), 2027);
-  assert.equal(date.getMonth(), 3); // 20 veckor efter 8 dec = 27 april
-  assert.equal(date.getDate(), 27);
+  assert.equal(date.getMonth(), 1); // 10 veckor efter 8 dec = 16 februari
+  assert.equal(date.getDate(), 16);
   assert.equal(estimateGoalDate(80, 80, today), null);
 });
 
 test("uppskattad vikt ett datum går aldrig under målet", () => {
   const today = new Date(2026, 11, 8);
-  assert.equal(projectedWeightAt(90, 80, new Date(2026, 11, 22), today), 89);
+  assert.equal(projectedWeightAt(90, 80, new Date(2026, 11, 22), today), 88);
   assert.equal(projectedWeightAt(90, 80, new Date(2028, 0, 1), today), 80);
 });
 

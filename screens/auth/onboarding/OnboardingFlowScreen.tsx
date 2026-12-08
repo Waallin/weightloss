@@ -171,7 +171,7 @@ const OnboardingFlowScreen: React.FC = () => {
 
   const fmtWeight = (kg: number) => (isLb ? `${kgToLb(kg)} lb` : `${Math.round(kg)} kg`);
   const fmtLoss = (kg: number) => (isLb ? `${kgToLb(kg)} lb` : `${Math.round(kg * 10) / 10} kg`);
-  const paceText = isLb ? "about 1 lb a week" : "about 0.5 kg a week";
+  const paceText = isLb ? "about 2 lb a week" : "about 1 kg a week";
 
   // Målvikten följer dagens vikt (5 kg mindre, aldrig under ett hälsosamt BMI) tills användaren väljer själv
   useEffect(() => {
