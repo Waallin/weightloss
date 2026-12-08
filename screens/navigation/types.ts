@@ -38,6 +38,7 @@ export type RootStackParamList = {
   FirstDayGuide: { mealLogged?: boolean } | undefined;
   FirstDayDashboard: undefined;
   OnboardingSteps: undefined;
+  Day1Preview: undefined;
   TrialReminder: undefined;
   AddDietScreen: undefined;
   ManualFoodScreen: { fromFirstDayGuide?: boolean } | undefined;

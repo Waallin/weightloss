@@ -21,6 +21,8 @@ import ScanDemo from "../components/ScanDemo";
 import UnderageBlockedScreen, { UNDERAGE_BLOCKED_KEY } from "../UnderageBlockedScreen";
 import GoalGraph from "./GoalGraph";
 import PlanChecklist from "./PlanChecklist";
+import HoldToCommit from "./HoldToCommit";
+import PointsDemo from "./PointsDemo";
 import { ONBOARDING_HERO_SIZE, ONBOARDING_PADDING, OnboardingButton, OnboardingFooter, onboardingCard } from "./onboardingUI";
 import useUnitsStore from "../../../stores/useUnitsStore";
 import { setMixpanelPeopleProperties, trackMixpanelEvent } from "../../../services/mixpanel";
@@ -39,7 +41,10 @@ import {
 } from "../../../utils/units";
 import {
   MAIN_GOALS,
+  MOTIVATIONS,
   OBSTACLES,
+  TRIED_BEFORE,
+  confidenceFeedback,
   STEP_BANDS,
   TARGET_EVENTS,
   birthYearForAgeGroup,
@@ -52,7 +57,9 @@ import {
   targetEventDate,
   upcomingMonths,
   type MainGoalId,
+  type MotivationId,
   type ObstacleId,
+  type TriedBeforeId,
   type StepBandId,
   type TargetEventId,
 } from "../../../utils/onboardingPlan";
@@ -66,6 +73,7 @@ const currentYear = new Date().getFullYear();
 const STEPS = [
   "welcome",
   "age",
+  "motivation",
   "gender",
   "main_goal",
   "height",
@@ -73,15 +81,22 @@ const STEPS = [
   "goal_weight",
   "goal_confirm",
   "target_date",
-  "obstacles",
+  "tried_before",
+  "stop_reason",
   "obstacle_mirror",
+  "points_explainer",
   "current_steps",
   "acquisition",
+  "confidence",
+  "commitment",
   "building_plan",
   "plan_ready",
 ] as const satisfies readonly OnboardingStep[];
 type Step = (typeof STEPS)[number];
-const QUESTION_COUNT = STEPS.indexOf("acquisition"); // stegen med progressbar
+const QUESTION_COUNT = STEPS.indexOf("commitment"); // stegen med progressbar
+
+// Exempel i poängförklaringen: en promenad på 5 000 steg (samma formel som appen: 0,04 kcal/steg, 100 kcal/poäng)
+const DEMO_STEPS = 5000;
 
 const AGE_GROUPS = [
   { id: "18-29", label: "18–29" },
@@ -114,6 +129,7 @@ const OnboardingFlowScreen: React.FC = () => {
   const [step, setStep] = useState<Step>("welcome");
   const [blocked, setBlocked] = useState(false);
   const [ageGroup, setAgeGroup] = useState<AgeGroupId | null>(null);
+  const [motivation, setMotivation] = useState<MotivationId | null>(null);
   const [gender, setGender] = useState<GenderId | null>(null);
   const [mainGoal, setMainGoal] = useState<MainGoalId | null>(null);
   const [height, setHeight] = useState(170);
@@ -122,9 +138,11 @@ const OnboardingFlowScreen: React.FC = () => {
   const [goalTouched, setGoalTouched] = useState(false);
   const [targetEvent, setTargetEvent] = useState<TargetEventId | null>(null);
   const [eventMonth, setEventMonth] = useState<number>(3);
+  const [triedBefore, setTriedBefore] = useState<TriedBeforeId[]>([]);
   const [obstacles, setObstacles] = useState<ObstacleId[]>([]);
   const [stepsBand, setStepsBand] = useState<StepBandId | null>(null);
   const [acquisition, setAcquisition] = useState<AcquisitionSource | null>(null);
+  const [confidence, setConfidence] = useState<number | null>(null);
   const [accountState, setAccountState] = useState<"idle" | "creating" | "done" | "failed">("idle");
   const [checklistDone, setChecklistDone] = useState(false);
   const advancingRef = useRef(false);
@@ -137,6 +155,11 @@ const OnboardingFlowScreen: React.FC = () => {
   const stepGoal = stepGoalForBand(stepsBand);
   const birthYear = birthYearForAgeGroup(ageGroup ?? "");
   const dailyPoints = calculatePoints(startWeight, height, currentYear - birthYear, gender ?? "Other", 0).total;
+  const demoStepPoints = Math.max(1, Math.round((DEMO_STEPS * 0.04) / 100));
+  const demoMealPoints = Math.max(2, Math.round(dailyPoints * 0.3));
+  // "Nothing yet" ensamt: inga skäl att fråga om, hoppa förbi "What made you stop?" och spegeln
+  const noPastAttempts = triedBefore.length > 0 && triedBefore.every((t) => t === "nothing");
+  const reportedObstacles = noPastAttempts ? [] : obstacles;
   const goalDate = useMemo(() => estimateGoalDate(startWeight, goalWeight), [startWeight, goalWeight]);
   const eventDate = useMemo(
     () => targetEventDate(targetEvent, eventMonth),
@@ -169,14 +192,17 @@ const OnboardingFlowScreen: React.FC = () => {
     haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
     setStep(next);
   };
-  const next = () => goTo(STEPS[Math.min(stepIndex + 1, STEPS.length - 1)]);
+  const next = () => {
+    if (step === "tried_before" && noPastAttempts) return goTo("points_explainer");
+    goTo(STEPS[Math.min(stepIndex + 1, STEPS.length - 1)]);
+  };
 
   const canGoBack = stepIndex > 0 && step !== "building_plan" && step !== "plan_ready";
   const back = useCallback(() => {
     if (!canGoBack) return true;
-    setStep(STEPS[stepIndex - 1]);
+    setStep(step === "points_explainer" && noPastAttempts ? "tried_before" : STEPS[stepIndex - 1]);
     return true;
-  }, [canGoBack, stepIndex]);
+  }, [canGoBack, stepIndex, step, noPastAttempts]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", back);
@@ -219,9 +245,12 @@ const OnboardingFlowScreen: React.FC = () => {
     goalWeight,
     currentWeight: startWeight,
     mainGoal,
+    motivation,
     targetEvent: targetEvent ?? "none",
     targetDate: eventDate ? eventDate.toISOString() : null,
-    obstacles,
+    triedBefore,
+    obstacles: reportedObstacles,
+    confidence,
     stepsBand,
     stepGoal,
     acquisitionSource: acquisition ?? "skipped",
@@ -239,9 +268,9 @@ const OnboardingFlowScreen: React.FC = () => {
     }
   };
 
-  /** Sista frågan besvarad: spara svaren i Mixpanel och bygg planen (kontot skapas under tiden) */
-  const finishQuestions = (source: AcquisitionSource) => {
-    setAcquisition(source);
+  /** Löftet är gjort: spara svaren i Mixpanel och bygg planen (kontot skapas under tiden) */
+  const finishQuestions = () => {
+    const source: AcquisitionSource = acquisition ?? "skipped";
     const { goal_type, weight_goal_band } = goalFromWeights(startWeight, goalWeight);
     const props = {
       age_group: ageGroup,
@@ -249,8 +278,11 @@ const OnboardingFlowScreen: React.FC = () => {
       goal_type,
       weight_goal_band,
       main_goal: mainGoal,
+      motivation,
       target_event: targetEvent ?? "none",
-      obstacles,
+      tried_before: triedBefore,
+      obstacles: reportedObstacles,
+      confidence,
       steps_band: stepsBand,
       step_goal: stepGoal,
     };
@@ -261,7 +293,7 @@ const OnboardingFlowScreen: React.FC = () => {
     setStep("building_plan");
   };
 
-  // Kontot skapas när laddaren startar. acquisition är satt i samma render som steget byts.
+  // Kontot skapas när laddaren startar.
   useEffect(() => {
     if (step === "building_plan" && accountState === "idle") void createAccount();
   }, [step, accountState]);
@@ -327,6 +359,22 @@ const OnboardingFlowScreen: React.FC = () => {
       <View style={{ width: "100%", gap: spacing.sm }}>
         {AGE_GROUPS.map((g, i) => (
           <OptionCard key={g.id} index={i} label={g.label} active={ageGroup === g.id} onPress={() => chooseAge(g.id)} />
+        ))}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderMotivation = () => (
+    <ProfileStepSection title="Why do you want to lose weight?" description="Pick the one that matters most to you.">
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {MOTIVATIONS.map((m, i) => (
+          <OptionCard
+            key={m.id}
+            index={i}
+            label={m.label}
+            active={motivation === m.id}
+            onPress={() => chooseAndAdvance(() => setMotivation(m.id))}
+          />
         ))}
       </View>
     </ProfileStepSection>
@@ -544,8 +592,34 @@ const OnboardingFlowScreen: React.FC = () => {
     );
   };
 
+  const renderTriedBefore = () => (
+    <ProfileStepSection title="What have you tried before?" description="Pick as many as you like.">
+      <View style={{ width: "100%", gap: spacing.sm }}>
+        {TRIED_BEFORE.map((t, i) => {
+          const active = triedBefore.includes(t.id);
+          return (
+            <OptionCard
+              key={t.id}
+              index={i}
+              label={t.label}
+              active={active}
+              onPress={() =>
+                setTriedBefore((prev) => {
+                  if (active) return prev.filter((x) => x !== t.id);
+                  // "Nothing yet" går inte ihop med de andra valen
+                  if (t.id === "nothing") return ["nothing"];
+                  return [...prev.filter((x) => x !== "nothing"), t.id];
+                })
+              }
+            />
+          );
+        })}
+      </View>
+    </ProfileStepSection>
+  );
+
   const renderObstacles = () => (
-    <ProfileStepSection title="What’s made it hard before?" description="Pick as many as you like.">
+    <ProfileStepSection title="What made you stop?" description="Pick as many as you like.">
       <View style={{ width: "100%", gap: spacing.sm }}>
         {OBSTACLES.map((o, i) => {
           const active = obstacles.includes(o.id);
@@ -601,6 +675,32 @@ const OnboardingFlowScreen: React.FC = () => {
     );
   };
 
+  const renderPointsExplainer = () => (
+    <ProfileStepSection title="Here’s how points work" description="No calories to count. Just one number a day.">
+      <View style={{ width: "100%", gap: spacing.lg }}>
+        <PointsDemo budget={dailyPoints} mealPoints={demoMealPoints} steps={DEMO_STEPS} stepPoints={demoStepPoints} />
+        <View style={{ gap: spacing.md }}>
+          {[
+            { icon: "camera-outline" as const, text: "Every food has points." },
+            { icon: "pie-chart-outline" as const, text: "You get a daily budget." },
+            { icon: "footsteps-outline" as const, text: "Your steps add points." },
+          ].map((r, i) => (
+            <MotiView
+              key={r.text}
+              from={{ opacity: 0, translateY: 8 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ type: "timing", duration: 350, delay: 150 + i * 120, reduceMotion: ReduceMotion.Never }}
+              style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
+            >
+              <Ionicons name={r.icon} size={22} color={colors.ui.primary} />
+              <Text style={{ ...typography.cardTitle, fontSize: 17, color: colors.text.primary }}>{r.text}</Text>
+            </MotiView>
+          ))}
+        </View>
+      </View>
+    </ProfileStepSection>
+  );
+
   const renderCurrentSteps = () => (
     <ProfileStepSection
       title="How much do you walk on a normal day?"
@@ -621,7 +721,7 @@ const OnboardingFlowScreen: React.FC = () => {
   );
 
   const renderAcquisition = () => (
-    <ProfileStepSection title="One last thing…" description="Where did you hear about Kudoo?">
+    <ProfileStepSection title="Where did you hear about Kudoo?" description="Pick one.">
       <View style={{ width: "100%", gap: spacing.sm }}>
         {ACQUISITION_SOURCES.map((s, i) => (
           <OptionCard
@@ -629,11 +729,98 @@ const OnboardingFlowScreen: React.FC = () => {
             index={i}
             label={s.label}
             active={acquisition === s.id}
-            onPress={() => chooseAndAdvance(() => setAcquisition(s.id), () => finishQuestions(s.id))}
+            onPress={() => chooseAndAdvance(() => setAcquisition(s.id))}
           />
         ))}
       </View>
     </ProfileStepSection>
+  );
+
+  const renderConfidence = () => (
+    <ProfileStepSection
+      title="How confident are you that you’ll reach your goal this time?"
+      description="Be honest. There’s no wrong answer."
+    >
+      <View style={{ width: "100%", gap: spacing.md }}>
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          {[1, 2, 3, 4, 5].map((n) => {
+            const active = confidence === n;
+            return (
+              <TouchableOpacity
+                key={n}
+                activeOpacity={0.85}
+                accessibilityLabel={`${n} of 5`}
+                onPress={() => {
+                  if (!active) haptics.selectionAsync();
+                  setConfidence(n);
+                }}
+                style={{
+                  flex: 1,
+                  height: 64,
+                  borderRadius: 16,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: active ? colors.ui.primary : colors.ui.white,
+                  borderWidth: 1,
+                  borderColor: active ? colors.ui.primary : colors.ui.cardBorder,
+                }}
+              >
+                <Text style={{ ...typography.displayNumeric, fontSize: 24, lineHeight: 30, color: active ? colors.ui.white : colors.text.primary }}>
+                  {n}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>Not at all</Text>
+          <Text style={{ ...typography.bodyMedium, color: colors.goals.muted }}>Very confident</Text>
+        </View>
+        {confidence ? (
+          <MotiView
+            key={confidence <= 2 ? "low" : confidence === 3 ? "mid" : "high"}
+            from={{ opacity: 0, translateY: 8 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: "timing", duration: 320, reduceMotion: ReduceMotion.Never }}
+            style={{ ...onboardingCard, marginTop: spacing.sm, flexDirection: "row", gap: spacing.md, alignItems: "center" }}
+          >
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: colors.goals.eatSoft,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons name="heart" size={18} color={colors.goals.eat} />
+            </View>
+            <Text style={{ ...typography.cardTitle, color: colors.text.primary, lineHeight: 22, flex: 1 }}>
+              {confidenceFeedback(confidence)}
+            </Text>
+          </MotiView>
+        ) : null}
+      </View>
+    </ProfileStepSection>
+  );
+
+  const renderCommitment = () => (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ ...textStyles.onboardingTitle, textAlign: "center" }}>
+        {goalDate
+          ? `I’m ready to reach ${fmtWeight(goalWeight)} by ${formatShortDate(goalDate).replace(" ", "\u00A0")}`
+          : "I’m ready to start my plan"}
+      </Text>
+      {goalDate ? (
+        <Text style={{ ...typography.caption, fontSize: 13, lineHeight: 18, color: colors.goals.muted, marginTop: spacing.sm }}>
+          Estimate. Results vary.
+        </Text>
+      ) : null}
+      <View style={{ marginTop: spacing.xl }}>
+        <HoldToCommit onComplete={finishQuestions} />
+      </View>
+    </View>
   );
 
   const renderBuilding = () =>
@@ -648,6 +835,7 @@ const OnboardingFlowScreen: React.FC = () => {
     );
 
   const renderPlanReady = () => {
+    const motivationLine = MOTIVATIONS.find((m) => m.id === motivation)?.planLine;
     const eventLabel = TARGET_EVENTS.find((e) => e.id === targetEvent)?.label;
     const now = Date.now();
     let marker: { at: number; label: string } | null = null;
@@ -669,6 +857,9 @@ const OnboardingFlowScreen: React.FC = () => {
           transition={{ type: "timing", duration: 420, reduceMotion: ReduceMotion.Never }}
         >
           <Text style={textStyles.onboardingTitle}>Your plan is ready</Text>
+          {motivationLine ? (
+            <Text style={{ ...textStyles.onboardingBody, marginTop: spacing.xs }}>{motivationLine}</Text>
+          ) : null}
         </MotiView>
 
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -725,6 +916,7 @@ const OnboardingFlowScreen: React.FC = () => {
   const content: Record<Step, () => React.ReactNode> = {
     welcome: renderWelcome,
     age: renderAge,
+    motivation: renderMotivation,
     gender: renderGender,
     main_goal: renderMainGoal,
     height: renderHeight,
@@ -732,10 +924,14 @@ const OnboardingFlowScreen: React.FC = () => {
     goal_weight: renderGoalWeight,
     goal_confirm: renderGoalConfirm,
     target_date: renderTargetDate,
-    obstacles: renderObstacles,
+    tried_before: renderTriedBefore,
+    stop_reason: renderObstacles,
     obstacle_mirror: renderMirror,
+    points_explainer: renderPointsExplainer,
     current_steps: renderCurrentSteps,
     acquisition: renderAcquisition,
+    confidence: renderConfidence,
+    commitment: renderCommitment,
     building_plan: renderBuilding,
     plan_ready: renderPlanReady,
   };
@@ -749,14 +945,19 @@ const OnboardingFlowScreen: React.FC = () => {
       case "weight":
       case "goal_confirm":
       case "obstacle_mirror":
+      case "points_explainer":
         return { title: "Continue", onPress: next };
+      case "tried_before":
+        return { title: "Continue", onPress: next, disabled: triedBefore.length === 0 };
+      case "confidence":
+        return { title: "Continue", onPress: next, disabled: confidence === null };
       case "goal_weight":
         return { title: "Continue", onPress: next, disabled: goalBlocked };
       case "target_date":
         return targetEvent === "holiday" || targetEvent === "event"
           ? { title: "Continue", onPress: next }
           : null;
-      case "obstacles":
+      case "stop_reason":
         return { title: "Continue", onPress: next, disabled: obstacles.length === 0 };
       case "building_plan":
         return accountState === "failed" ? { title: "Try again", onPress: () => void createAccount() } : null;
@@ -771,7 +972,13 @@ const OnboardingFlowScreen: React.FC = () => {
     step === "welcome"
       ? { title: "Already have an account? Sign in", onPress: () => navigation.navigate("Auth", { mode: "restore" }) }
       : step === "acquisition"
-        ? { title: "Skip", onPress: () => finishQuestions("skipped") }
+        ? {
+            title: "Skip",
+            onPress: () => {
+              setAcquisition("skipped");
+              next();
+            },
+          }
         : null;
   const showHeader = stepIndex > 0 && stepIndex <= QUESTION_COUNT;
 

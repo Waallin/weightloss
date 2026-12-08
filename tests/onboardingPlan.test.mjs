@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  OBSTACLES,
   birthYearForAgeGroup,
+  confidenceFeedback,
+  planHeadline,
   estimateGoalDate,
   isHealthyGoal,
   minHealthyWeightKg,
@@ -62,4 +65,20 @@ test("stegmål nära där användaren är", () => {
 test("åldersgruppens födelseår", () => {
   assert.equal(birthYearForAgeGroup("30-44", 2026), 1989);
   assert.equal(birthYearForAgeGroup("under-18", 2026), 2010);
+});
+
+test("betalväggens rubrik byggs av mål, motivation och datum", () => {
+  assert.equal(planHeadline("80 kg", "confidence", "14 March"), "Your plan to reach 80 kg and feel confident by 14 March");
+  assert.equal(planHeadline("80 kg", null, "14 March"), "Your plan to reach 80 kg by 14 March");
+  assert.equal(planHeadline("176 lb", "energy", null), "Your plan to reach 176 lb and have more energy");
+});
+
+test("låg tilltro möts med att planen börjar smått", () => {
+  assert.equal(confidenceFeedback(1), "That’s normal. That’s why your plan starts small.");
+  assert.equal(confidenceFeedback(2), "That’s normal. That’s why your plan starts small.");
+  assert.notEqual(confidenceFeedback(4), confidenceFeedback(2));
+});
+
+test("spegeltexterna nämner inga varumärken", () => {
+  for (const o of OBSTACLES) assert.doesNotMatch(o.mirror, /slimming|weight ?watchers|\bWW\b|noom/i);
 });

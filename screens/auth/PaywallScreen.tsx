@@ -8,7 +8,7 @@ import {
   type RouteProp,
 } from "@react-navigation/native";
 import Purchases, { type CustomerInfo, type PurchasesOffering } from "react-native-purchases";
-import RevenueCatUI from "react-native-purchases-ui";
+import RevenueCatUI, { CustomVariableValue, type CustomVariables } from "react-native-purchases-ui";
 import { TikTokEventName } from "react-native-tiktok-business-sdk";
 import { colors } from "../../constants/colors";
 import { analyticsEvents } from "../../constants/analytics";
@@ -24,6 +24,9 @@ import useTodayDietStore from "../../stores/useTodayDietStore";
 import { schedulePaywallNudgesOnce, scheduleTrialEndingReminder } from "../../services/notifications";
 import { pickFirstMeal } from "../../services/paywallNudges";
 import type { RootStackParamList } from "../navigation/types";
+import useUnitsStore from "../../stores/useUnitsStore";
+import { estimateGoalDate, formatShortDate, MOTIVATIONS, planHeadline } from "../../utils/onboardingPlan";
+import { kgToLb } from "../../utils/units";
 
 // Hård paywall byggd i RevenueCat (paywallen "Kudoo Premium v1", kopplad till offeringen "default").
 // Inget stäng-alternativ: vägen vidare är köp eller restore.
@@ -31,12 +34,36 @@ const PAYWALL_VARIANT = "rc_v1";
 
 type LoadState = "loading" | "ready" | "error";
 
+/**
+ * Variabler till RevenueCat-betalväggen, från svaren i onboardingen. Används i dashboarden som
+ * {{ custom.plan_headline }} osv. Betalväggen ändras inte förrän experimentet är slut (~20/12);
+ * tills dess skickas de bara med och syns inte. plan_headline: "Your plan to reach 80 kg and feel confident by 14 March".
+ */
+function paywallVariables(user: any, weightUnit: string): CustomVariables {
+  const start = Number(user?.startWeight ?? user?.currentWeight ?? 0);
+  const goal = Number(user?.goalWeight ?? 0);
+  if (!start || !goal) return {};
+  const goalLabel = weightUnit === "lb" ? `${kgToLb(goal)} lb` : `${Math.round(goal)} kg`;
+  const date = estimateGoalDate(start, goal);
+  const dateLabel = date ? formatShortDate(date) : null;
+  const phrase = MOTIVATIONS.find((m) => m.id === user?.motivation)?.phrase ?? "";
+  return {
+    plan_headline: CustomVariableValue.string(planHeadline(goalLabel, user?.motivation, dateLabel)),
+    goal_weight: CustomVariableValue.string(goalLabel),
+    goal_date: CustomVariableValue.string(dateLabel ?? ""),
+    motivation: CustomVariableValue.string(phrase),
+  };
+}
+
 const PaywallScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const route = useRoute<RouteProp<RootStackParamList, "Paywall">>();
   const placement = route.params?.placement ?? "app_open";
   const { user } = useUserStore();
   const setPremium = usePremiumStore((s) => s.setPremium);
+
+  const weightUnit = useUnitsStore((st) => st.weightUnit);
+  const customVariables = paywallVariables(user, weightUnit);
 
   const [offering, setOffering] = useState<PurchasesOffering | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -228,7 +255,7 @@ const PaywallScreen: React.FC = () => {
   return (
     <View style={{ flex: 1 }}>
       <RevenueCatUI.Paywall
-        options={{ offering, displayCloseButton: false }}
+        options={{ offering, displayCloseButton: false, customVariables }}
         onPurchaseStarted={({ packageBeingPurchased }) => {
           purchaseInFlight.current = true;
           void trackMixpanelEvent(analyticsEvents.paywallCtaTapped, {

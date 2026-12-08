@@ -32,7 +32,7 @@ const OnboardingStepsScreen = () => {
     trackOnboardingStep("steps_points");
   }, []);
 
-  const goOn = () => navigation.navigate("TrialReminder");
+  const goOn = () => navigation.navigate("Day1Preview");
 
   const handleConnect = async () => {
     if (connecting) return;

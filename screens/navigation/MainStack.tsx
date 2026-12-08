@@ -18,6 +18,7 @@ import ManualFoodScreen from "../main/diet/ManualFoodScreen";
 import FirstDayGuideScreen from "../main/home/FirstDayGuideScreen";
 import OnboardingStepsScreen from "../auth/onboarding/OnboardingStepsScreen";
 import TrialReminderScreen from "../auth/onboarding/TrialReminderScreen";
+import Day1PreviewScreen from "../auth/onboarding/Day1PreviewScreen";
 import FirstDayDashboardScreen from "../main/home/FirstDayDashboardScreen";
 import SettingsScreen from "../main/settings/SettingsScreen";
 import MoveGoalRewardScreen from "../main/home/MoveGoalRewardScreen";
@@ -64,6 +65,11 @@ export const MainStack: React.FC<MainStackProps> = ({
       <Stack.Screen
         name="OnboardingSteps"
         component={OnboardingStepsScreen}
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="Day1Preview"
+        component={Day1PreviewScreen}
         options={{ headerShown: false, gestureEnabled: false }}
       />
       <Stack.Screen

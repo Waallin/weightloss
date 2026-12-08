@@ -24,31 +24,46 @@ export const TARGET_EVENTS = [
 ] as const;
 export type TargetEventId = (typeof TARGET_EVENTS)[number]["id"];
 
+/** "Why do you want to lose weight?": ett val. phrase används i planens och betalväggens rubrik. */
+export const MOTIVATIONS = [
+  { id: "confidence", label: "Feel confident in myself", phrase: "feel confident", planLine: "Built to help you feel confident in yourself." },
+  { id: "energy", label: "More energy", phrase: "have more energy", planLine: "Built to give you more energy, day by day." },
+  { id: "health", label: "My health", phrase: "feel healthier", planLine: "Built around your health, one meal at a time." },
+  { id: "clothes", label: "Clothes fit better", phrase: "love how your clothes fit", planLine: "Built to help your clothes fit the way you want." },
+  { id: "family", label: "For my family", phrase: "feel your best for your family", planLine: "Built to fit a busy family life." },
+] as const;
+export type MotivationId = (typeof MOTIVATIONS)[number]["id"];
+
+/** "What have you tried before?": flerval. "nothing" utesluter de andra. */
+export const TRIED_BEFORE = [
+  { id: "counting", label: "Counting calories" },
+  { id: "other_apps", label: "Other apps" },
+  { id: "diet_plan", label: "A diet plan or club" },
+  { id: "nothing", label: "Nothing yet" },
+] as const;
+export type TriedBeforeId = (typeof TRIED_BEFORE)[number]["id"];
+
+/** "What made you stop?": flerval, med en spegeltext per svar. Inga varumärken. */
 export const OBSTACLES = [
   {
     id: "counting",
-    label: "Counting calories is tedious",
-    mirror: "Counting is exactly what Kudoo removes. Snap a photo, get your points, done.",
+    label: "Counting was tedious",
+    mirror: "That’s exactly why Kudoo has no counting: snap a photo, get your points.",
   },
   {
     id: "motivation",
-    label: "I lose motivation",
+    label: "Lost motivation",
     mirror: "Two small goals a day and a streak to keep. Easy to come back to, one day at a time.",
   },
   {
     id: "time",
-    label: "I don’t have time",
+    label: "No time",
     mirror: "Logging a meal takes a few seconds, and your steps count by themselves.",
   },
   {
     id: "cravings",
     label: "Cravings",
     mirror: "Nothing is off limits. Foods with more protein and fibre cost fewer points, so filling choices go further.",
-  },
-  {
-    id: "what_to_eat",
-    label: "I don’t know what to eat",
-    mirror: "Every food shows its points, so you can see what fits your day before you eat it.",
   },
 ] as const;
 export type ObstacleId = (typeof OBSTACLES)[number]["id"];
@@ -166,4 +181,20 @@ export function birthYearForAgeGroup(group: string, currentYear = new Date().get
 
 function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/** Svar 1–5 på "How confident are you…". Låga svar möts, inga löften. */
+export function confidenceFeedback(score: number): string {
+  if (score <= 2) return "That’s normal. That’s why your plan starts small.";
+  if (score === 3) return "A good place to start. Your plan keeps each day simple.";
+  return "Love that. Your plan will help you keep it going.";
+}
+
+/** Rubrik till betalväggen och planen: "Your plan to reach 80 kg and feel confident by 14 March". */
+export function planHeadline(goalLabel: string, motivation: MotivationId | null | undefined, dateLabel: string | null): string {
+  const phrase = MOTIVATIONS.find((m) => m.id === motivation)?.phrase;
+  let text = `Your plan to reach ${goalLabel}`;
+  if (phrase) text += ` and ${phrase}`;
+  if (dateLabel) text += ` by ${dateLabel}`;
+  return text;
 }
