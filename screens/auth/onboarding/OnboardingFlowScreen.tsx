@@ -31,6 +31,7 @@ import { goalFromWeights } from "../../../services/tracking";
 import { calculatePoints } from "../../../services/dietPoints";
 import { createAnonymousAccount } from "../../../services/createAccount";
 import { trackOnboardingStep, type OnboardingStep } from "../../../services/onboardingTracking";
+import { askForStoreReviewInOnboarding } from "../../../services/storeReview";
 import { formatNumber } from "../../../utils/goals";
 import {
   cmToFeetInches,
@@ -188,6 +189,14 @@ const OnboardingFlowScreen: React.FC = () => {
     if (blocked) return;
     trackOnboardingStep(step);
     if (step === "plan_ready") trackMixpanelEvent(analyticsEvents.planReadyViewed, { version: "1.4" });
+  }, [step, blocked]);
+
+  // App Store-recension när planen är klar, en gång per onboarding (som förut på betalväggen)
+  const reviewAskedRef = useRef(false);
+  useEffect(() => {
+    if (step !== "plan_ready" || blocked || reviewAskedRef.current) return;
+    reviewAskedRef.current = true;
+    void askForStoreReviewInOnboarding();
   }, [step, blocked]);
 
   const goTo = (next: Step) => {
